@@ -142,7 +142,7 @@ test.describe('/blog list — blog card', () => {
     expect(rmColor).not.toBe(colors.muted);
 
     // The arrow svg is next to (or inside the same element as) the label
-    const arrow = readMore.locator('xpath=ancestor-or-self::*[.//svg][1]').locator('svg').first();
+    const arrow = readMore.locator("xpath=ancestor-or-self::*[.//*[local-name()='svg']][1]").locator('svg').first();
     await expect(arrow).toBeVisible();
     const before = await effectiveTransform(arrow);
     await page.mouse.move(0, 0);
