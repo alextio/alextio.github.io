@@ -42,6 +42,15 @@ Posts are Markdown files in `src/content/blog/` (collection defined in `src/cont
 
 The blog index (`src/pages/blog/index.astro`) renders each post with `src/components/BlogCard.astro`; the post page is `src/pages/blog/[slug].astro`.
 
+The home page (`src/pages/index.astro`) also has a `<section id="blog">` that lists every post, newest first, using the same `BlogCard`. It has a `SectionHeader` and a "View all articles" `FancyLink` to `/blog`. On `lg`+ screens the link sits beside the header; below `lg` it moves under the list. This section is always rendered: there is no feature flag. It's covered by `e2e/home-blog.spec.ts`.
+
+### Reusable components
+
+| Component | Props / slots | Notes |
+| --------- | ------------- | ----- |
+| `src/components/SectionHeader.astro` | Props: `label` (string, required; text of the `h2` pill), `title` (string, required; rendered as an `h3`), `description` (string, optional; muted paragraph, omitted if empty), `class` (optional, merged onto the wrapper). Slot: `icon` (e.g. `<svg slot="icon" class="size-4" aria-hidden="true">`) shown before the label. | Emerald pill (icon + `h2`), large `h3` title, then the description. Use it for future home page sections so the heading hierarchy stays consistent. |
+| `src/components/FancyLink.astro` | Takes any `<a>` attribute (`HTMLAttributes<'a'>`, e.g. `href`); `class` is merged onto the anchor. Default slot: the link label. | Outlined pill. On hover or `:focus-visible`, a circle fills it, the colors invert, and the arrows swap sides. It presses down on `:active`. Colors come from `--foreground`/`--background`. Under `prefers-reduced-motion: reduce`, transitions are effectively instant. It sets no `display` itself, so it's `block w-fit` by default and callers can hide it per breakpoint (e.g. `max-lg:hidden`). |
+
 ### Markdown typography and heading anchors
 
 - **Typography:** `@tailwindcss/typography` is loaded via `@plugin` in `src/styles/global.css`. The post body is wrapped in `prose prose-invert` in `[slug].astro`; tweak body styling with `prose-*` modifiers there rather than custom CSS.
