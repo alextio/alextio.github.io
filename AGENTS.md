@@ -9,6 +9,46 @@ This is an Astro personal portfolio site deployed to GitHub Pages.
 
 ---
 
+## Project Reference
+
+### Commands
+
+Node and pnpm are installed through nvm and may not be on the default `PATH` in agent shells. Prefix commands if `pnpm` is not found:
+
+```bash
+PATH=/home/vscode/.nvm/versions/node/v26.14.0/bin:$PATH pnpm build
+```
+
+| Command      | What it does                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| `pnpm dev`   | Start the Astro dev server                                                                     |
+| `pnpm build` | Production build into `dist/` (also type-checks content collections)                          |
+| `pnpm test`  | Vitest unit/component tests: `src/**/*.test.ts` (config: `vitest.config.ts`, uses Astro's Vite config) |
+| `pnpm e2e`   | Playwright end-to-end tests in `e2e/` (config: `playwright.config.ts`). Runs `pnpm build && pnpm preview` on port 4321 automatically; Chromium only |
+
+Component tests live next to the component (e.g. `src/components/BlogCard.test.ts`). Shared Playwright helpers live in `e2e/fixtures.ts`. Run `pnpm exec playwright install chromium` once if the browser is missing.
+
+### Blog posts
+
+Posts are Markdown files in `src/content/blog/` (collection defined in `src/content.config.ts`). The filename is the slug (`hello-world.md` → `/blog/hello-world`).
+
+| Field         | Type       | Required | Notes                                                                    |
+| ------------- | ---------- | -------- | ------------------------------------------------------------------------ |
+| `title`       | string     | yes      |                                                                          |
+| `pubDate`     | date       | yes      | Unquoted YAML date, e.g. `2026-01-15`; formatted by `src/lib/formatDate.ts` |
+| `description` | string     | no       | Shown on the blog card and post header                                   |
+| `heroImage`   | string     | no       | Public path to a wide banner, e.g. `/blog/my-post.jpg` (file in `public/blog/`) |
+| `tags`        | string[]   | no       | Defaults to `[]`; rendered by `src/components/TagList.astro`             |
+
+The blog index (`src/pages/blog/index.astro`) renders each post with `src/components/BlogCard.astro`; the post page is `src/pages/blog/[slug].astro`.
+
+### Markdown typography and heading anchors
+
+- **Typography:** `@tailwindcss/typography` is loaded via `@plugin` in `src/styles/global.css`. The post body is wrapped in `prose prose-invert` in `[slug].astro`; tweak body styling with `prose-*` modifiers there rather than custom CSS.
+- **Heading anchors:** `astro.config.mjs` sets `markdown.processor` to a `unified()` pipeline (from `@astrojs/markdown-remark`) with `rehype-slug` (adds `id`s to headings) and `rehype-autolink-headings` (appends a `#` link with class `heading-anchor` to h2/h3 only). The `.prose .heading-anchor` rules in `global.css` keep the `#` hidden until the heading is hovered or the link is focused.
+
+---
+
 ## Workflow: Quick Changes
 
 For typo fixes, style tweaks, or single-file edits:

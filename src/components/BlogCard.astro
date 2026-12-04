@@ -1,0 +1,58 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate } from '../lib/formatDate';
+import TagList from './TagList.astro';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+
+const { post } = Astro.props;
+const { title, description, pubDate, heroImage, tags = [] } = post.data;
+---
+
+<a
+  href={`/blog/${post.id}`}
+  class="group flex gap-6 border-t border-zinc-800 py-8 max-sm:flex-col sm:gap-8"
+>
+  {
+    heroImage && (
+      <div class="shrink-0 overflow-hidden rounded-lg sm:w-52 sm:self-start">
+        <img
+          src={heroImage}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class="aspect-[2] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 sm:aspect-[1.5]"
+        />
+      </div>
+    )
+  }
+
+  <div class="flex min-w-0 flex-1 flex-col justify-between">
+    <div>
+      <time datetime={pubDate.toISOString()} class="text-sm text-muted-foreground">{formatDate(pubDate)}</time>
+      <h2 class="mt-2 line-clamp-2 text-lg leading-snug font-semibold transition-colors group-hover:text-white">
+        {title}
+      </h2>
+      {description && <p class="mt-2 line-clamp-2 text-muted-foreground max-sm:text-sm">{description}</p>}
+    </div>
+
+    <div class="mt-5 flex items-center justify-between gap-4">
+      <span class="inline-flex items-center gap-1 text-sm text-emerald-400">
+        Read more
+        <svg
+          class="inline-block size-4 transition-transform duration-300 group-hover:translate-x-1"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"></path>
+        </svg>
+      </span>
+      <TagList tags={tags} class="justify-end" />
+    </div>
+  </div>
+</a>
