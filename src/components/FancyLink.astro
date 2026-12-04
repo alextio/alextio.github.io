@@ -1,0 +1,124 @@
+---
+/**
+ * Outlined pill link with an animated hover: a circle fills the pill from the
+ * centre, the colours invert, the trailing arrow slides out to the right and a
+ * leading arrow slides in from the left.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'a'>;
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<a class:list={['fancy-link block w-fit', className]} {...rest}>
+  <span class="fancy-link__inner">
+    <svg class="fancy-link__arrow fancy-link__arrow--in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"></path>
+    </svg>
+    <span class="fancy-link__fill" aria-hidden="true"></span>
+    <span class="fancy-link__label"><slot /></span>
+    <svg class="fancy-link__arrow fancy-link__arrow--out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"></path>
+    </svg>
+  </span>
+</a>
+
+<style>
+  .fancy-link {
+    --fl-fg: var(--foreground);
+    --fl-bg: var(--background);
+    --fl-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    /* display/width come from utility classes so callers can hide it per breakpoint */
+    border-radius: 9999px;
+    outline-offset: 4px;
+  }
+
+  .fancy-link__inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    padding: 0.75rem 2.25rem;
+    border-radius: 9999px;
+    box-shadow: inset 0 0 0 1px var(--fl-fg);
+    color: var(--fl-fg);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 0.6s var(--fl-ease), box-shadow 0.6s var(--fl-ease), scale 0.2s ease;
+  }
+
+  .fancy-link__label {
+    position: relative;
+    z-index: 1;
+    transform: translateX(-0.75rem);
+    transition: transform 0.8s var(--fl-ease);
+  }
+
+  .fancy-link__arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 1rem;
+    height: 1rem;
+    translate: 0 -50%;
+    transition: left 0.8s var(--fl-ease), right 0.8s var(--fl-ease);
+  }
+
+  .fancy-link__arrow--out {
+    right: 1rem;
+  }
+
+  .fancy-link__arrow--in {
+    left: -2rem;
+  }
+
+  .fancy-link__fill {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 9999px;
+    background-color: var(--fl-fg);
+    opacity: 0;
+    translate: -50% -50%;
+    transition: width 0.8s var(--fl-ease), height 0.8s var(--fl-ease), opacity 0.8s var(--fl-ease);
+  }
+
+  .fancy-link:is(:hover, :focus-visible) .fancy-link__inner {
+    color: var(--fl-bg);
+  }
+
+  .fancy-link:is(:hover, :focus-visible) .fancy-link__fill {
+    width: 16rem;
+    height: 16rem;
+    opacity: 1;
+  }
+
+  .fancy-link:is(:hover, :focus-visible) .fancy-link__label {
+    transform: translateX(0.75rem);
+  }
+
+  .fancy-link:is(:hover, :focus-visible) .fancy-link__arrow--in {
+    left: 1rem;
+  }
+
+  .fancy-link:is(:hover, :focus-visible) .fancy-link__arrow--out {
+    right: -2rem;
+  }
+
+  .fancy-link:active .fancy-link__inner {
+    scale: 0.96;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fancy-link__inner,
+    .fancy-link__label,
+    .fancy-link__arrow,
+    .fancy-link__fill {
+      transition-duration: 0.01ms;
+    }
+  }
+</style>

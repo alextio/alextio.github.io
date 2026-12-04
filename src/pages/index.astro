@@ -1,12 +1,12 @@
 ---
 import { getCollection } from 'astro:content';
+import BlogCard from '../components/BlogCard.astro';
+import FancyLink from '../components/FancyLink.astro';
+import SectionHeader from '../components/SectionHeader.astro';
 import Layout from '../layouts/Layout.astro';
 
 const posts = await getCollection('blog');
 posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
-
-// Blog section is hidden for now; flip to true to show it again.
-const showBlog = false;
 ---
 
 <Layout>
@@ -71,29 +71,30 @@ const showBlog = false;
     </section>
 
     <!-- Blog -->
-    {showBlog && (
-    <section class="blog-section max-w-2xl mx-auto px-4 py-24">
-      <div class="flex items-center justify-between mb-10">
-        <h2 class="text-2xl font-bold tracking-tight">Blog</h2>
-        <a href="/blog" class="text-sm" style="color: var(--muted-foreground)">All posts →</a>
+    <section id="blog" class="blog-section mx-auto max-w-3xl scroll-mt-16 px-4 py-24">
+      <div class="items-center justify-between gap-8 lg:flex">
+        <SectionHeader
+          label="Blog"
+          title="Learning in Public"
+          description="Writing on infrastructure, Kubernetes, and the road from English teaching to engineering."
+        >
+          <svg slot="icon" class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" />
+          </svg>
+        </SectionHeader>
+        <FancyLink href="/blog" class="shrink-0 max-lg:hidden">View all articles</FancyLink>
       </div>
-      <ul class="flex flex-col gap-6">
-        {posts.map(post => (
+
+      <ul class="mt-12 border-b border-zinc-800">
+        {posts.map((post) => (
           <li>
-            <a href={`/blog/${post.id}`} class="post-link group flex flex-col gap-1">
-              <span class="text-xs" style="color: var(--muted-foreground)">
-                {post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-              </span>
-              <span class="font-medium group-hover:text-primary transition-colors duration-150">{post.data.title}</span>
-              {post.data.description && (
-                <span class="text-sm" style="color: var(--muted-foreground)">{post.data.description}</span>
-              )}
-            </a>
+            <BlogCard post={post} />
           </li>
         ))}
       </ul>
+
+      <FancyLink href="/blog" class="mx-auto mt-10 lg:hidden">View all articles</FancyLink>
     </section>
-    )}
 
   </main>
 </Layout>

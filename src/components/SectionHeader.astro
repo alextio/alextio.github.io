@@ -1,0 +1,24 @@
+---
+/**
+ * Section header used on the home page: an emerald pill label (icon + h2),
+ * a large h3 title and a muted description. The icon is passed through the
+ * `icon` slot so each section can supply its own svg.
+ */
+interface Props {
+  label: string;
+  title: string;
+  description?: string;
+  class?: string;
+}
+
+const { label, title, description, class: className } = Astro.props;
+---
+
+<div class:list={['flex flex-col gap-6 sm:gap-8', className]}>
+  <div class="flex w-fit items-center gap-2 rounded-full bg-emerald-950/60 px-4 py-2 text-emerald-300">
+    <slot name="icon" />
+    <h2 class="text-sm font-medium tracking-wide max-sm:text-xs">{label}</h2>
+  </div>
+  <h3 class="text-[clamp(2rem,7vw,3rem)] leading-none font-semibold tracking-tight">{title}</h3>
+  {description && <p class="text-muted-foreground max-md:text-sm">{description}</p>}
+</div>
