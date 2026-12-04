@@ -30,6 +30,10 @@ export default defineConfig({
       ],
     }),
   },
+  server: {
+    // Allow MagicDNS hostnames when accessing the dev server over Tailscale
+    allowedHosts: [".ts.net"],
+  },
   vite: {
     plugins: [tailwindcss()],
     resolve: {
