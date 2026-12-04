@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @theme {
   --color-background: var(--background);
@@ -20,6 +21,28 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/*
+ * Heading anchor links appended by rehype-autolink-headings (see astro.config.mjs).
+ * The "#" stays hidden until the heading is hovered or the link is focused.
+ */
+.prose .heading-anchor {
+  margin-left: 0.4em;
+  color: var(--muted-foreground);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.prose :is(h2, h3):hover .heading-anchor,
+.prose .heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+.prose .heading-anchor:hover {
+  color: var(--color-emerald-400);
 }
 
 @keyframes scale-in {
