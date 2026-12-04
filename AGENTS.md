@@ -2,6 +2,11 @@ This is an Astro personal portfolio site deployed to GitHub Pages.
 
 @docs/common_instructions/commit-messages.md
 
+## Dev server
+
+- `pnpm dev` — local dev server on `http://localhost:4321`.
+- `pnpm dev:tailscale` — same, also exposed over Tailscale HTTPS (tailnet only) at `https://<machine>.<tailnet>.ts.net:4321` via `scripts/dev-tailscale.sh`. It uses a dedicated HTTPS port so an existing `tailscale serve` on 443 is untouched, binds Astro to `127.0.0.1` (Tailscale proxies to IPv4 loopback), and removes the serve entry on exit. Override the port with `PORT=…`. `server.allowedHosts` in `astro.config.mjs` allows `.ts.net` hostnames.
+
 ---
 
 ## Project Reference

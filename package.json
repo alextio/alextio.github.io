@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
+    "dev:tailscale": "sh scripts/dev-tailscale.sh",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
