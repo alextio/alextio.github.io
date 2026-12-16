@@ -2,6 +2,10 @@ This is an Astro personal portfolio site deployed to GitHub Pages.
 
 @docs/common_instructions/commit-messages.md
 
+## Design system
+
+Before changing styles, components, or layout, read `DESIGN.md` and follow its tokens: YAML frontmatter values are normative, and the prose explains how to apply them. Its sections stay short and link to details in `docs/design/` (e.g. `@docs/design/components.md#fancy-link`); open those only for the part you're changing. All tokens stay in `DESIGN.md`. Run `pnpm lint:design` after editing either; broken links show up as warnings.
+
 ## Dev server
 
 - `pnpm dev` — local dev server on `http://localhost:4321`.
@@ -24,6 +28,7 @@ PATH=/home/vscode/.nvm/versions/node/v26.14.0/bin:$PATH pnpm build
 | `pnpm dev`   | Start the Astro dev server                                                                     |
 | `pnpm build` | Production build into `dist/` (also type-checks content collections)                          |
 | `pnpm test`  | Vitest unit/component tests: `src/**/*.test.ts` (config: `vitest.config.ts`, uses Astro's Vite config) |
+| `pnpm lint:design` | Lint `DESIGN.md` with `@google/design.md`; fails on errors; warnings are printed but don't fail. Also runs as a pre-commit hook (`.githooks/pre-commit`, enabled by `pnpm install` via the `prepare` script) whenever `DESIGN.md` or anything in `docs/design/` is staged; the hook lists errors only and shows warnings as a count |
 | `pnpm e2e`   | Playwright end-to-end tests in `e2e/` (config: `playwright.config.ts`). Runs `pnpm build && pnpm preview` on port 4321 automatically; Chromium only |
 
 Component tests live next to the component (e.g. `src/components/BlogCard.test.ts`). Shared Playwright helpers live in `e2e/fixtures.ts`. Run `pnpm exec playwright install chromium` once if the browser is missing.
