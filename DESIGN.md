@@ -53,6 +53,26 @@ colors:
   scrollbar-thumb: "#3f3f46"       # zinc-700
   scrollbar-thumb-hover: "#52525b" # zinc-600
   scrollbar-track: "#09090b"
+  # Isometric diagrams (docs/design/diagrams.md): one fill per visible face
+  iso:
+    top: "#27272a"             # zinc-800, the lit face
+    left: "#18181b"            # zinc-900
+    right: "#111113"           # the shaded face
+    line: "#52525b"            # zinc-600, outlines
+    detail: "#a1a1aa"          # zinc-400, LEDs, vents, face labels
+    hot-top: "#065f46"         # emerald-800, the actor in focus
+    hot-left: "#064e3b"        # emerald-900
+    hot-right: "#053b2d"
+    hot-line: "#34d399"        # = primary
+    hot-detail: "#a7f3d0"      # emerald-200, labels on hot faces
+    floor: "#0c0c0f"
+    grid: "#18181b"            # = divider
+  # Packet and trail colors, one per kind of event
+  flow:
+    request: "#34d399"         # = primary
+    data: "#2dd4bf"            # = article-link
+    control: "#fbbf24"         # amber-400
+    error: "#f87171"           # red-400
 typography:
   hero:
     fontFamily: Switzer
@@ -173,6 +193,9 @@ spacing:
   footer-top: 80px
   dock-offset: 32px          # 16px below 480px
   top-overlay: 112px         # 64px below sm
+  iso-unit: 4.6px            # screen pixels per ground unit at 1× zoom
+  iso-stroke: 1.15px         # face outlines
+  iso-detail-stroke: 1px     # details; non-scaling
 motion:
   enter:
     duration: 450ms
@@ -214,6 +237,22 @@ motion:
     duration: 300ms
     delay: 0ms
     timingFunction: ease-in-out
+  packet-travel:              # minimum; real duration = route length / 0.2px per ms, max 3s
+    duration: 800ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.45, 0, 0.55, 1)
+  marker-pulse:
+    duration: 750ms
+    delay: 0ms
+    timingFunction: ease-out
+  diagram-zoom:
+    duration: 900ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.65, 0, 0.35, 1)
+  level-enter:
+    duration: 700ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0.7, 0.2, 1)
 components:
   page:
     backgroundColor: "{colors.background}"
@@ -296,6 +335,29 @@ components:
     textColor: "{colors.on-background}"
     typography: "{typography.keycap-cta}"
     width: 160px
+  iso-face-top:
+    backgroundColor: "{colors.iso.top}"
+    textColor: "{colors.iso.detail}"
+  iso-face-left:
+    backgroundColor: "{colors.iso.left}"
+  iso-face-right:
+    backgroundColor: "{colors.iso.right}"
+  iso-face-top-hot:
+    backgroundColor: "{colors.iso.hot-top}"
+    textColor: "{colors.iso.hot-detail}"
+  iso-face-left-hot:
+    backgroundColor: "{colors.iso.hot-left}"
+  iso-face-right-hot:
+    backgroundColor: "{colors.iso.hot-right}"
+  diagram-floor:
+    backgroundColor: "{colors.iso.floor}"
+  packet:
+    backgroundColor: "{colors.flow.request}"
+    rounded: "{rounded.full}"
+    size: 9px
+  diagram-caption:
+    textColor: "{colors.text-muted}"
+    typography: "{typography.meta}"
 ---
 
 # alextio.github.io Design System
@@ -378,7 +440,8 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
 There are no surface shadows. Depth comes from light and blur: ray lights
 behind the hero, a dotted blur overlay at the top of the viewport, blurred
 image placeholders and glows, and the bento spotlight. Keycaps are the one
-exception, with stacked offset shadows.
+exception, with stacked offset shadows, and so are isometric diagrams,
+whose boxes are shaded face by face.
 
 Details: `@docs/design/effects.md`.
 
@@ -402,7 +465,8 @@ Details: `@docs/design/effects.md`.
 - Respect `prefers-reduced-motion`: no transforms or blurs under `reduce`.
 
 Keyframes, page transitions and the dock spring:
-`@docs/design/motion.md`.
+`@docs/design/motion.md`. Diagram packets and zoom:
+`@docs/design/diagrams.md#animation`.
 
 ## Voice & Content Strategy
 
@@ -435,6 +499,8 @@ Static values are in the component tokens. Behavior and composition are in
   `@docs/design/components.md#keycap`
 - Also: status pill, bento badge, tooltip, table of contents, article
   links and footer, in the same file.
+- **Isometric diagrams:** SVG boxes drawn as three shaded faces, with
+  packets that travel cables between them → `@docs/design/diagrams.md`
 
 ## Do's and Don'ts
 
@@ -470,3 +536,6 @@ content, copy and identity.
 - **v1.jestsee.com**: the base of this design system. Local copy at
   `inspiration-board/jestsee.com`, commit `0617a28` (Tailwind v3, converted
   to v4 here).
+- **kubelearn.joesabbagh.com**: isometric SVG diagrams and packet animation,
+  redrawn in zinc and emerald. Local copy at `inspiration-board/kubelearn`,
+  commit `5f03ee9` (MIT; see `src/iso/iso.ts`).
