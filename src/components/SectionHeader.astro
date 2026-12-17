@@ -9,16 +9,21 @@ interface Props {
   title: string;
   description?: string;
   class?: string;
+  /** 'page' = the section's own page: pill is h1, title h2, display-lg size. */
+  as?: 'home' | 'page';
 }
 
-const { label, title, description, class: className } = Astro.props;
+const { label, title, description, class: className, as = 'home' } = Astro.props;
+const Pill = as === 'page' ? 'h1' : 'h2';
+const Title = as === 'page' ? 'h2' : 'h3';
+const titleSize = as === 'page' ? 'text-[clamp(2rem,7vw,3.25rem)]' : 'text-[clamp(2rem,7vw,3rem)]';
 ---
 
 <div class:list={['flex flex-col gap-6 sm:gap-8', className]}>
-  <div class="flex w-fit items-center gap-2 rounded-full bg-emerald-950/60 px-4 py-2 text-emerald-300">
+  <div class="enter flex w-fit items-center gap-2 rounded-full bg-emerald-950/55 px-4 py-2 text-primary-soft">
     <slot name="icon" />
-    <h2 class="text-sm font-medium tracking-wide max-sm:text-xs">{label}</h2>
+    <Pill class="text-sm leading-tight font-medium tracking-wide">{label}</Pill>
   </div>
-  <h3 class="text-[clamp(2rem,7vw,3rem)] leading-none font-semibold tracking-tight">{title}</h3>
-  {description && <p class="text-muted-foreground max-md:text-sm">{description}</p>}
+  <Title class:list={['enter font-heading leading-none font-semibold', titleSize]} style="--enter-delay:.05s">{title}</Title>
+  {description && <p class="enter text-muted-foreground max-md:text-sm" style="--enter-delay:.1s">{description}</p>}
 </div>

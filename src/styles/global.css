@@ -1,68 +1,157 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/* Tokens from DESIGN.md. Preview: fonts load from Fontshare/Google Fonts
+   in Layout.astro instead of self-hosted @font-face. */
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
+  --color-primary-soft: #6ee7b7;
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-text-strong: #e4e4e7;
+  --color-text-subtle: #71717a;
+  --color-hero-muted: #94a3b8;
+  --color-surface-chip: #18181b;
+  --color-article-link: #2dd4bf;
+  --color-shark-950: #232b34;
+
+  --font-sans: "Switzer", ui-sans-serif, system-ui, sans-serif;
+  --font-secondary: "Fustat", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+
+  --breakpoint-xs: 480px;
+
+  --ease-enter: cubic-bezier(0.39, 0.575, 0.565, 1);
+  --ease-springy: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 :root {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --primary: oklch(0.546 0.245 262.881);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --border: oklch(1 0 0 / 10%);
+  color-scheme: dark;
+  --background: #09090b;
+  --foreground: #ffffff;
+  --primary: #34d399;
+  --muted-foreground: #a1a1aa;
+  --border: #27272a;
+  --accent-color-1: #00df73;
+  --accent-color-2: #01fedc;
 }
 
 @layer base {
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    scrollbar-color: #3f3f46 #09090b;
+    scrollbar-width: thin;
   }
+
+  main {
+    @apply tracking-wide;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary-soft);
+    outline-offset: 2px;
+  }
+}
+
+@utility font-heading {
+  font-family: var(--font-secondary);
+  letter-spacing: -0.025em;
+}
+
+@utility font-display {
+  font-family: var(--font-secondary);
+  letter-spacing: normal;
+}
+
+@utility text-accent-gradient {
+  background: linear-gradient(90deg, var(--accent-color-1), var(--accent-color-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@utility section-rule {
+  height: 1px;
+  background: linear-gradient(90deg, #18181b, #27272a, #18181b);
+}
+
+/* Prose: light, airy body; Fustat headings; article links. */
+.prose {
+  --tw-prose-invert-body: var(--muted-foreground);
+  --tw-prose-invert-bold: var(--color-text-strong);
+  font-weight: 300;
+  line-height: 1.8;
+}
+
+.prose :is(strong, b) {
+  font-weight: 400;
+}
+
+.prose :is(h1, h2, h3, h4) {
+  font-family: var(--font-secondary);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 4rem;
+}
+
+@media (min-width: 40rem) {
+  .prose :is(h1, h2, h3, h4) {
+    scroll-margin-top: 6rem;
+  }
+}
+
+.prose a:not(.heading-anchor) {
+  color: var(--color-article-link);
+  text-decoration: underline 2px #52525b;
+  text-underline-offset: 1.5px;
+  transition: text-underline-offset 150ms ease-out, text-decoration-color 150ms ease-out;
+}
+
+.prose a:not(.heading-anchor):hover {
+  text-decoration-color: #a1a1aa;
+  text-underline-offset: 2px;
 }
 
 /*
  * Heading anchor links appended by rehype-autolink-headings (see astro.config.mjs).
- * The "#" stays hidden until the heading is hovered or the link is focused.
+ * The "#" fades in and rises 4px on heading hover.
  */
 .prose .heading-anchor {
+  display: inline-block;
   margin-left: 0.4em;
-  color: var(--muted-foreground);
+  color: var(--color-text-subtle);
   font-weight: 400;
   text-decoration: none;
   opacity: 0;
-  transition: opacity 0.15s ease, color 0.15s ease;
+  transform: translateY(4px);
+  transition: opacity 300ms ease, transform 300ms ease;
 }
 
 .prose :is(h2, h3):hover .heading-anchor,
 .prose .heading-anchor:focus-visible {
   opacity: 1;
+  transform: translateY(0);
 }
 
-.prose .heading-anchor:hover {
-  color: var(--color-emerald-400);
-}
-
-@keyframes scale-in {
+/* Motion: fade up from blurred to sharp. */
+@keyframes fade-in-bottom {
   from {
     opacity: 0;
-    transform: scale(0.8);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(50px);
+    filter: blur(16px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: fade-in-bottom 450ms var(--ease-enter) both;
+    animation-delay: var(--enter-delay, 0s);
   }
 }

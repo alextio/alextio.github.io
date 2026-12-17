@@ -13,17 +13,17 @@ const { title, description, pubDate, heroImage, tags = [] } = post.data;
 
 <a
   href={`/blog/${post.id}`}
-  class="group flex gap-6 border-t border-zinc-800 py-8 max-sm:flex-col sm:gap-8"
+  class="group flex gap-8 border-t border-zinc-900 py-10 max-md:flex-col"
 >
   {
     heroImage && (
-      <div class="shrink-0 overflow-hidden rounded-lg sm:w-52 sm:self-start">
+      <div class="shrink-0 overflow-clip rounded-lg md:w-54 md:self-start">
         <img
           src={heroImage}
           alt=""
           loading="lazy"
           decoding="async"
-          class="aspect-[2] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 sm:aspect-[1.5]"
+          class="aspect-[2] w-full object-cover transition-transform duration-800 ease-[ease] group-hover:scale-105 md:aspect-[1.5]"
         />
       </div>
     )
@@ -31,16 +31,16 @@ const { title, description, pubDate, heroImage, tags = [] } = post.data;
 
   <div class="flex min-w-0 flex-1 flex-col justify-between">
     <div>
-      <time datetime={pubDate.toISOString()} class="text-sm text-muted-foreground">{formatDate(pubDate)}</time>
-      <h2 class="mt-2 line-clamp-2 text-lg leading-snug font-semibold transition-colors group-hover:text-white">
+      <time datetime={pubDate.toISOString()} class="text-sm text-text-subtle">{formatDate(pubDate)}</time>
+      <h2 class="font-display mt-2 line-clamp-2 text-lg leading-[1.4] font-semibold text-white">
         {title}
       </h2>
       {description && <p class="mt-2 line-clamp-2 text-muted-foreground max-sm:text-sm">{description}</p>}
     </div>
 
     <div class="mt-5 flex items-center justify-between gap-4">
-      <span class="inline-flex items-center gap-1 text-sm text-emerald-400">
-        Read more
+      <span class="read-more inline-flex items-center gap-1 text-sm text-primary">
+        <span class="read-more__label">Read more</span>
         <svg
           class="inline-block size-4 transition-transform duration-300 group-hover:translate-x-1"
           fill="none"
@@ -56,3 +56,26 @@ const { title, description, pubDate, heroImage, tags = [] } = post.data;
     </div>
   </div>
 </a>
+
+<style>
+  /* Dotted underline that draws in on card hover (docs/design/components.md#read-more-link). */
+  .read-more__label {
+    position: relative;
+  }
+
+  .read-more__label::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -5px;
+    width: 0;
+    height: 1.25px;
+    background-image: linear-gradient(90deg, var(--dot-color, rgb(255 255 255 / 0.75)) 2px, transparent 2px);
+    background-size: 3px 100%;
+    transition: width 300ms ease-in-out;
+  }
+
+  .group:is(:hover, :focus-visible) .read-more__label::after {
+    width: 100%;
+  }
+</style>
