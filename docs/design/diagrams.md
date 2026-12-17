@@ -3,7 +3,7 @@
 Animated isometric SVG diagrams for explaining how a system works: boxes
 on a floor, cables between them, and packets that travel the cables. The
 technique comes from kubelearn (MIT, see Inspiration in `DESIGN.md`), and
-it's redrawn here in this site's zinc and emerald. Tokens: `colors.iso.*`,
+it's redrawn here in this site's zinc and sky. Tokens: `colors.iso.*`,
 `colors.flow.*`, `spacing.iso-*`, `motion.packet-travel`,
 `motion.marker-pulse`, `motion.diagram-zoom`, `motion.level-enter`.
 
@@ -72,7 +72,7 @@ States are classes on an object's group, never separate art:
 | State | Look |
 | ----- | ---- |
 | Normal | `iso.top` / `left` / `right` faces |
-| Focus (`hot`) | the emerald `iso.hot-*` faces and `hot-line` outline |
+| Focus (`hot`) | the sky `iso.hot-*` faces and `hot-line` outline |
 | Other / inactive | dimmed to 38% opacity |
 | Creating | 25% fill opacity, dashed 3 3 outline, slow blink (2.4s) |
 | Removing | 45% opacity, dashed outline in `flow.error` |
@@ -91,7 +91,7 @@ States are classes on an object's group, never separate art:
 - **Pulse:** an event on one object shows as two 16px rings in the flow
   color, scaling from 0.4 to 1.6 and fading out (`motion.marker-pulse`),
   the second one half a cycle behind.
-- **Flow colors:** `request` (emerald) for calls, `data` (teal) for reads
+- **Flow colors:** `request` (sky) for calls, `data` (teal) for reads
   and writes, `control` (amber) for decisions, `error` (red) for drops and
   failures.
 - **Captions:** one line under the diagram names the current step

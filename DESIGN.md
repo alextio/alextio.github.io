@@ -2,7 +2,7 @@
 version: alpha
 name: alextio.github.io
 description: >-
-  Dark-only portfolio with quiet zinc surfaces, a single emerald-to-aqua
+  Dark-only portfolio with quiet zinc surfaces, a single sky-to-cyan
   accent, light airy body type, and blur-based motion.
 colors:
   # Surfaces
@@ -26,12 +26,12 @@ colors:
   border-card-glow: "#475569"  # slate-600: bento spotlight border
   border-card-mobile: "#1f2b3a"
   # Accent
-  primary: "#34d399"           # emerald-400: "Read more", icon hover
-  primary-soft: "#6ee7b7"      # emerald-300: pill text, focus ring, active dot
-  primary-container: "#022c22" # emerald-950: pill fill (55%), "Current" chip (75%)
-  accent-1: "#00df73"          # gradient start
-  accent-2: "#01fedc"          # gradient end
-  article-link: "#2dd4bf"      # teal-400
+  primary: "#38bdf8"           # sky-400: "Read more", icon hover
+  primary-soft: "#7dd3fc"      # sky-300: pill text, focus ring, active dot
+  primary-container: "#082f49" # sky-950: pill fill (55%), "Current" chip (75%)
+  accent-1: "#0ea5e9"          # gradient start
+  accent-2: "#67e8f9"          # gradient end
+  article-link: "#7dd3fc"      # sky-300
   status: "#4ade80"            # green-400: availability dot
   status-glow: "#59ff7e"
   fancy-link: "#f8f8ff"        # ghostwhite
@@ -60,17 +60,17 @@ colors:
     right: "#111113"           # the shaded face
     line: "#52525b"            # zinc-600, outlines
     detail: "#a1a1aa"          # zinc-400, LEDs, vents, face labels
-    hot-top: "#065f46"         # emerald-800, the actor in focus
-    hot-left: "#064e3b"        # emerald-900
-    hot-right: "#053b2d"
-    hot-line: "#34d399"        # = primary
-    hot-detail: "#a7f3d0"      # emerald-200, labels on hot faces
+    hot-top: "#075985"         # sky-800, the actor in focus
+    hot-left: "#0c4a6e"        # sky-900
+    hot-right: "#083a56"
+    hot-line: "#38bdf8"        # = primary
+    hot-detail: "#bae6fd"      # sky-200, labels on hot faces
     floor: "#0c0c0f"
     grid: "#18181b"            # = divider
   # Packet and trail colors, one per kind of event
   flow:
-    request: "#34d399"         # = primary
-    data: "#2dd4bf"            # = article-link
+    request: "#38bdf8"         # = primary
+    data: "#2dd4bf"            # teal-400
     control: "#fbbf24"         # amber-400
     error: "#f87171"           # red-400
 typography:
@@ -261,7 +261,7 @@ components:
     width: "{spacing.content-max}"
     padding: "{spacing.page-gutter}"
   section-pill:
-    backgroundColor: "rgba(2, 44, 34, 0.55)"
+    backgroundColor: "rgba(8, 47, 73, 0.55)"
     textColor: "{colors.primary-soft}"
     typography: "{typography.label}"
     rounded: "{rounded.full}"
@@ -374,7 +374,7 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
 1. **Dark only.** There's one theme (`color-scheme: dark`) and no light
    mode.
 2. **Quiet surfaces, one loud accent.** Almost everything is zinc or slate.
-   Color comes only from the emerald-to-aqua accent, used for status, links
+   Color comes only from the sky-to-cyan accent, used for status, links
    and the current state.
 3. **Light, airy type.** Body copy is light weight, widely tracked, with
    tall line height. Headings use a separate display face, set tight.
@@ -393,8 +393,8 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
   the least important metadata.
 - Lines are 1px and low contrast. Section rules are a horizontal gradient,
   `zinc-900 → zinc-800 → zinc-900`.
-- **Accent:** `primary` (emerald-400) is for text links and icon hover.
-  `primary-soft` (emerald-300) is for small marks: pill text, the focus
+- **Accent:** `primary` (sky-400) is for text links and icon hover.
+  `primary-soft` (sky-300) is for small marks: pill text, the focus
   ring, the active nav dot. `primary-container` is only ever translucent.
 - `accent-1` → `accent-2` is a gradient, never a flat fill:
   `@docs/design/effects.md#accent-gradient`.
@@ -483,7 +483,7 @@ Keyframes, page transitions and the dock spring:
 Static values are in the component tokens. Behavior and composition are in
 `@docs/design/components.md`, one heading per component:
 
-- **Section header:** emerald pill, title, description →
+- **Section header:** sky pill, title, description →
   `@docs/design/components.md#section-pill`
 - **Fancy link:** outlined pill that fills on hover →
   `@docs/design/components.md#fancy-link`
@@ -508,7 +508,7 @@ Static values are in the component tokens. Behavior and composition are in
   than hard-coding hex values: `--background` ≈ `background`,
   `--foreground` ≈ `on-background`, `--muted-foreground` ≈ `text-muted`,
   `--border` ≈ `divider-strong`.
-- **Do** switch `--primary` from blue to `primary` (emerald), and add
+- **Do** switch `--primary` from blue to `primary` (sky), and add
   `--accent-color-1` and `--accent-color-2` for the gradient.
 - **Do** register the fonts in `@theme` as `--font-sans` (Switzer),
   `--font-secondary` (Fustat) and `--font-mono` (DM Mono), self-hosting
@@ -523,7 +523,7 @@ Static values are in the component tokens. Behavior and composition are in
 - **Don't** add a light theme or drop shadows on cards; depth comes from
   blur and light.
 - **Don't** use Fustat for body copy or Switzer for section titles.
-- **Don't** use bright accent fills behind text; the emerald container is
+- **Don't** use bright accent fills behind text; the sky container is
   only ever translucent.
 - **Don't** copy an inspiration site's content, name, bio or signature
   visuals. Borrow the system, not the identity.
@@ -537,5 +537,5 @@ content, copy and identity.
   `inspiration-board/jestsee.com`, commit `0617a28` (Tailwind v3, converted
   to v4 here).
 - **kubelearn.joesabbagh.com**: isometric SVG diagrams and packet animation,
-  redrawn in zinc and emerald. Local copy at `inspiration-board/kubelearn`,
+  redrawn in zinc and sky. Local copy at `inspiration-board/kubelearn`,
   commit `5f03ee9` (MIT; see `src/iso/iso.ts`).

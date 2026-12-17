@@ -1,6 +1,6 @@
 ---
 /**
- * Section header used on the home page: an emerald pill label (icon + h2),
+ * Section header used on the home page: a sky pill label (icon + h2),
  * a large h3 title and a muted description. The icon is passed through the
  * `icon` slot so each section can supply its own svg.
  */
@@ -20,7 +20,7 @@ const titleSize = as === 'page' ? 'text-[clamp(2rem,7vw,3.25rem)]' : 'text-[clam
 ---
 
 <div class:list={['flex flex-col gap-6 sm:gap-8', className]}>
-  <div class="enter flex w-fit items-center gap-2 rounded-full bg-emerald-950/55 px-4 py-2 text-primary-soft">
+  <div class="enter flex w-fit items-center gap-2 rounded-full bg-sky-950/55 px-4 py-2 text-primary-soft">
     <slot name="icon" />
     <Pill class="text-sm leading-tight font-medium tracking-wide">{label}</Pill>
   </div>

@@ -7,14 +7,14 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
-  --color-primary-soft: #6ee7b7;
+  --color-primary-soft: #7dd3fc;
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-text-strong: #e4e4e7;
   --color-text-subtle: #71717a;
   --color-hero-muted: #94a3b8;
   --color-surface-chip: #18181b;
-  --color-article-link: #2dd4bf;
+  --color-article-link: #7dd3fc;
   --color-shark-950: #232b34;
 
   --font-sans: "Switzer", ui-sans-serif, system-ui, sans-serif;
@@ -31,11 +31,11 @@
   color-scheme: dark;
   --background: #09090b;
   --foreground: #ffffff;
-  --primary: #34d399;
+  --primary: #38bdf8;
   --muted-foreground: #a1a1aa;
   --border: #27272a;
-  --accent-color-1: #00df73;
-  --accent-color-2: #01fedc;
+  --accent-color-1: #0ea5e9;
+  --accent-color-2: #67e8f9;
 }
 
 @layer base {

@@ -91,7 +91,7 @@ test.describe('home page — blog section', () => {
     expect(name.split(',').map((s) => s.trim())).toContain('fade-in-up');
   });
 
-  test('pill label: h2 "Blog", fully rounded, emerald-tinted translucent background, with an svg icon', async ({
+  test('pill label: h2 "Blog", fully rounded, sky-tinted translucent background, with an svg icon', async ({
     page,
   }) => {
     const h2 = blogSection(page).getByRole('heading', { level: 2, name: SECTION.label, exact: true });
@@ -126,18 +126,18 @@ test.describe('home page — blog section', () => {
     expect(pillInfo.radius).toBeGreaterThanOrEqual(pillInfo.height / 2 - 1);
     expect(pillInfo.hasSvg).toBe(true);
 
-    // Translucent dark emerald background
+    // Translucent dark sky-blue background
     const bg = await toRgba(page, pillInfo.bg);
     expect(bg.a).toBeGreaterThan(0);
     expect(bg.a).toBeLessThan(1);
-    expect(bg.g).toBeGreaterThan(bg.r);
-    expect(bg.g).toBeGreaterThanOrEqual(bg.b);
+    expect(bg.b).toBeGreaterThan(bg.r);
+    expect(bg.b).toBeGreaterThanOrEqual(bg.g);
     expect(luminance(bg)).toBeLessThan(100);
 
-    // Light emerald text
+    // Light sky-blue text
     const fg = await toRgba(page, pillInfo.color);
-    expect(fg.g).toBeGreaterThan(fg.r);
-    expect(fg.g).toBeGreaterThan(fg.b);
+    expect(fg.b).toBeGreaterThan(fg.r);
+    expect(fg.b).toBeGreaterThan(fg.g);
     expect(luminance(fg)).toBeGreaterThan(150);
   });
 
