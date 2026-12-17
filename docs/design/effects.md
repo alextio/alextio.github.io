@@ -34,4 +34,3 @@ shadows; everything here is blur, gradients and masks.
 
 - `linear-gradient(90deg, accent-1, accent-2)`, for gradient text and the
   page-loading bar (at 50% opacity).
-- The availability dot glows with `drop-shadow(0 0 8px status-glow)`.

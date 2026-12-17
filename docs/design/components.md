@@ -12,11 +12,6 @@ component moves and composes. Token names in backticks refer to
   on a section's own page they're `h1` and `h2`.
 - Implemented as `src/components/SectionHeader.astro`.
 
-## status-pill
-
-- Has a `border-pill` border at 75% and holds the 12px glowing `status`
-  dot, which has a ping halo.
-
 ## fancy-link
 
 - At rest it's an outlined pill: a 1px ring drawn with `box-shadow` plus a

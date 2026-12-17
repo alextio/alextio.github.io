@@ -32,8 +32,6 @@ colors:
   accent-1: "#0ea5e9"          # gradient start
   accent-2: "#67e8f9"          # gradient end
   article-link: "#7dd3fc"      # sky-300
-  status: "#4ade80"            # green-400: availability dot
-  status-glow: "#59ff7e"
   fancy-link: "#f8f8ff"        # ghostwhite
   on-fancy-link: "#212121"
   # Custom blue-grey scale ("shark")
@@ -266,12 +264,6 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.full}"
     padding: 8px 16px
-  status-pill:
-    backgroundColor: "rgba(2, 6, 23, 0.25)"
-    textColor: "#e2e8f0"
-    typography: "{typography.meta}"
-    rounded: "{rounded.full}"
-    padding: 6px 16px 6px 12px
   fancy-link:
     backgroundColor: transparent
     textColor: "{colors.fancy-link}"
@@ -374,7 +366,7 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
 1. **Dark only.** There's one theme (`color-scheme: dark`) and no light
    mode.
 2. **Quiet surfaces, one loud accent.** Almost everything is zinc or slate.
-   Color comes only from the sky-to-cyan accent, used for status, links
+   Color comes only from the sky-to-cyan accent, used for links
    and the current state.
 3. **Light, airy type.** Body copy is light weight, widely tracked, with
    tall line height. Headings use a separate display face, set tight.
@@ -447,7 +439,7 @@ Details: `@docs/design/effects.md`.
 
 ## Shapes
 
-- Pills everywhere small: section pills, status pill, badges, dock items
+- Pills everywhere small: section pills, badges, dock items
   and the "Current" chip are `full`.
 - Containers are soft: bento cards are `3xl`, the dock is `dock`, and
   images and tooltips are `lg`. Images get `overflow-clip`.
@@ -470,7 +462,7 @@ Keyframes, page transitions and the dock spring:
 
 ## Voice & Content Strategy
 
-- Short, friendly, first person: "Hi, I'm …", "Available for projects".
+- Short, friendly, first person: "Hi, I'm …".
 - Sentence case for headings and labels. The hero CTA keycap is the only
   uppercase text.
 - Fixed link labels: "Read more" on cards, "View all articles" and "View
@@ -497,7 +489,7 @@ Static values are in the component tokens. Behavior and composition are in
   `@docs/design/components.md#nav-dock`
 - **Keycaps:** 3D social-link keys in the hero →
   `@docs/design/components.md#keycap`
-- Also: status pill, bento badge, tooltip, table of contents, article
+- Also: bento badge, tooltip, table of contents, article
   links and footer, in the same file.
 - **Isometric diagrams:** SVG boxes drawn as three shaded faces, with
   packets that travel cables between them → `@docs/design/diagrams.md`
