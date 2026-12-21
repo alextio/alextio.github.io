@@ -5,43 +5,88 @@ Behavior the component tokens in `DESIGN.md` can't express. Static values
 component moves and composes. Token names in backticks refer to
 `DESIGN.md`.
 
-## section-pill
+## section-label
 
-- A 16px icon plus the label.
-- Heading levels: on the home page the pill is `h2` and the title is `h3`;
-  on a section's own page they're `h1` and `h2`.
-- Implemented as `src/components/SectionHeader.astro`.
+- One row: the index (e.g. `01`) in `primary-soft`, the label, then a 1px
+  rule that fills the rest of the row (`flex: 1`), fading from
+  `divider-strong` to transparent. `section-label-gap` apart.
+- Only the label is the heading. The index is `aria-hidden`, so the
+  heading's accessible name is just the label ("Writing").
+- Heading level comes from `as` (default `h2`): `h2` on the home page,
+  `h1` on a section's own page (`/blog`).
+- On home it shares a row with the see-all link (`gap: 20px`); the label
+  takes `flex-1` so its rule reaches the link.
+- Implemented as `src/components/SectionLabel.astro` (props `index`,
+  `label`, `as`, `class`).
 
-## fancy-link
+## see-all-link
 
-- At rest it's an outlined pill: a 1px ring drawn with `box-shadow` plus a
-  4px transparent border.
-- On hover, a circle grows from the center (20px → 220px) and fills it,
-  the colors invert, the radius goes to `xl`, the text shifts 12px right,
-  and the arrow moves from the right side to the left (`motion.springy`).
-- On active it scales to 0.95.
-- Implemented as `src/components/FancyLink.astro`.
+- Label "See all", an 18px x 1px line in `text-subtle`, then a `→` in
+  `primary`, 10px apart. The line and arrow are `aria-hidden`, so the
+  accessible name is "See all".
+- On hover or `:focus-visible` (`motion.springy`, 700ms): the text turns
+  `on-background`, the gap opens to 14px, and the line stretches to 42px
+  and turns `primary`.
+- Rendered only when the section shows part of its list: on home, when
+  there are more than 3 posts (`recentPosts(...).hasMore` from
+  `src/lib/recentPosts.ts`). `/blog` lists everything, so it has none.
+- Implemented inline in `src/pages/index.astro` (`.see-all`).
 
-## read-more-link
+## social-link
 
-- An arrow follows the text and moves 4px further right on card hover.
-- It has a **dotted underline**: a 1.25px dashed line (2px dash, 1px gap)
-  at `bottom: -5px` that grows from 0 to full width
-  (`motion.link-underline`). The line is `rgba(255,255,255,.75)` by
-  default; set `--dot-color` to change it.
+- Inline links in the hero line "Say hi on GitHub or LinkedIn.": a 13px
+  brand icon then the label, `inline-flex`, 5px gap, weight 400, inside a
+  `text-muted` paragraph at weight 300. No ↗ arrow: the brand icon already
+  marks them as external.
+- At rest, icon and label are `on-background`.
+- On hover or `:focus-visible`:
+  - the label's color fades to transparent over an accent-gradient
+    background clipped to the text, so it shows the same gradient as
+    "Alex" (500ms springy; see `@docs/design/effects.md#accent-gradient`);
+  - a 1px gradient underline draws in under the label (`::after`,
+    `scaleX(0 → 1)`, origin right at rest and left on hover, 600ms
+    springy), so it leaves the way it came in;
+  - the icon turns `accent-1` and rotates −8° (700ms springy).
+- Under `prefers-reduced-motion: reduce` there's no rotation, and the
+  transitions are effectively instant.
+- Implemented inline in `src/pages/index.astro` (`.social-link`).
+
+## post-row
+
+The blog list on home and `/blog`.
+
+- The list is a one-column `<ul>` with a `divider` rule between rows only
+  (`divide-y`), none above the first or below the last.
+- Each `<li>` holds one `<a>`: the whole row is the link, with nothing
+  nested. A flex row, items centered, `post-row-gap` apart, `list-row`
+  padding top and bottom.
+- **Thumbnail** on the left: `post-thumb` wide (`post-thumb-mobile` below
+  `xs`), 3:2, `lg` radius, clipped, `surface-thumb` fill, and a 1px inset
+  ring at `rgb(255 255 255 / .06)`. The `heroImage` covers it at
+  `saturate(.85)`, `loading="lazy"`, empty `alt`. Without a `heroImage`
+  the empty box still renders, so rows stay aligned.
+- **Text:** `post-meta` (`<time>` date · `N min read`), then `post-title`
+  (`line-clamp-2`), then `post-description` if set (`line-clamp-2`). No
+  tags and no "Read more" in the row; tags show on the post page.
+- On hover or `:focus-visible`: the image scales to 1.06 and saturates to
+  1 (`motion.image-zoom`); the title turns `primary-soft`; title and
+  description move 6px right (700ms springy, the description 30ms later).
+  Under `reduce` there's no scale or movement.
+- The title is `h2` by default. Set `headingAs="h3"` when the list sits
+  under an `h2` section label, as on home.
+- Home shows the newest 3 (`recentPosts`); `/blog` shows all
+  (`newestFirst`), both from `src/lib/recentPosts.ts`.
+- Implemented as `src/components/BlogCard.astro` (props `post`,
+  `headingAs`).
 
 ## cards
 
-Project and blog cards.
+Project cards.
 
 - The whole card is a single `<a class="group">` with no background,
-  border or shadow. Hovering anywhere zooms the image (`motion.image-zoom`)
-  and animates the read-more link.
-- Image ratios: `aspect-[1.75]` for projects, `aspect-[2] md:aspect-[1.5]`
-  for blog thumbnails, and `aspect-[2.5] xs:aspect-[3.25]` for article
-  banners.
-- Blog rows: a 216px thumbnail beside the text (`gap-8`), stacking below
-  `md`.
+  border or shadow. Hovering anywhere zooms the image (`motion.image-zoom`).
+- Image ratios: `aspect-[1.75]` for projects and `aspect-[2.5]
+  xs:aspect-[3.25]` for article banners.
 
 ## bento-card
 
@@ -63,7 +108,7 @@ Project and blog cards.
 
 ## nav-dock
 
-- A floating pill, `dock-offset` from the bottom, with a `shark-950`
+- A floating pill, `dock-offset` from the bottom, with a `border-dock`
   border.
 - Items are 20px icons. The active route shows the `nav-active-dot` 3px
   below its icon.
@@ -73,15 +118,6 @@ Project and blog cards.
   `backdrop-filter: blur(12px)`, and it slides between labels with a 4px
   blur cross-fade (`motion.tooltip-slide`). It's hidden below 480px.
 - The dock persists across page navigation (`transition:persist`).
-
-## keycap
-
-- 3D keyboard keys hold the social icons, with 36px icons (24px below
-  640px). The key itself shrinks to 3rem below 640px.
-- Depth comes from four stacked `shark-950` offset shadows (0.15rem steps).
-- The board is tilted (`rotateY(.05turn) rotateX(-.1turn)`).
-- The wider `keycap-cta` ("Explore more") draws a 1.5px underline across
-  70% of its width on hover.
 
 ## tooltip
 

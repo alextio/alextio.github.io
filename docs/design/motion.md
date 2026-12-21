@@ -11,10 +11,10 @@ Choreography behind the `motion` tokens in `DESIGN.md`.
 
 ## Stagger
 
-- In section headers, each element starts 0.05s after the previous one
-  (pill → title → description).
-- Lists start 0.2s after the header.
-- Hero children are 0.2s apart.
+- Hero children are 0.2s apart (avatar, `h1` at 0.2s, text at 0.4s).
+- On home, the section header row (label + "See all") enters at 0.3s and
+  the list at 0.4s. On `/blog`, the label enters first and the list
+  0.15s later.
 
 ## Page transitions
 
@@ -26,12 +26,13 @@ Choreography behind the `motion` tokens in `DESIGN.md`.
 
 ## Hover and popovers
 
-- **Springy hover** (`motion.springy`, 0.6–0.8s) is used for the fancy
-  link.
+- **Springy hover** (`motion.springy`, 0.5–0.8s) is used for the hero
+  social links, the "See all" link and post-row text.
 - **Popovers** (`motion.popover`) slide 6px in from the side they're
   anchored to.
-- **Card hover:** the image scales to 105% (`motion.image-zoom`), and the
-  "Read more" arrow moves 4px further right over 300ms.
+- **Post-row hover:** the thumbnail scales to 1.06 and fully saturates
+  (`motion.image-zoom`); the title and description slide 6px right, the
+  description 30ms behind.
 
 ## Dock magnification
 
@@ -42,5 +43,6 @@ Choreography behind the `motion` tokens in `DESIGN.md`.
 ## Reduced motion
 
 - Wrap transforms and blurs in `@media (prefers-reduced-motion: no-preference)`,
-  or make durations near-instant under `reduce`, as `FancyLink.astro`
-  already does.
+  or make durations near-instant under `reduce`, as `BlogCard.astro` and
+  the hero social links do (they also drop their scale, slide and
+  rotation).

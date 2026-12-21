@@ -3,14 +3,6 @@
 How `DESIGN.md`'s depth-from-light rule is built. There are no surface
 shadows; everything here is blur, gradients and masks.
 
-## Ray lights
-
-- Absolutely positioned, very wide rounded bars (about 1200 × 130–490px),
-  rotated −20° to 40°, at `blur(48px)` and 25–100% opacity.
-- A radial gradient from `hsl(138 57% 69%)` (mint) to
-  `hsla(216 57% 45% / .5)` (blue).
-- They sit behind the hero only.
-
 ## Top overlay
 
 - A fixed band `top-overlay` tall at the top of the viewport.
@@ -32,5 +24,8 @@ shadows; everything here is blur, gradients and masks.
 
 ## Accent gradient
 
-- `linear-gradient(90deg, accent-1, accent-2)`, for gradient text and the
-  page-loading bar (at 50% opacity).
+- `linear-gradient(90deg, accent-1, accent-2)`, for gradient text ("Alex"
+  in the hero, `.text-accent-gradient`), the hover state of the hero
+  social links (label and underline, `@docs/design/components.md#social-link`),
+  and the page-loading bar (at 50% opacity).
+- The hero has no background effect behind it.
