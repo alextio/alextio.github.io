@@ -9,6 +9,17 @@ This is an Astro personal portfolio site deployed to GitHub Pages.
 
 ---
 
+## PR previews (Cloudflare)
+
+Production is GitHub Pages (`.github/workflows/deploy.yml`, `main` → alextio.com). Pull requests also get a throwaway preview on Cloudflare Workers via `.github/workflows/preview.yml` and `wrangler.jsonc`:
+
+- On each push to a PR from this repo, the site is built and published as a Worker Preview named `pr-<number>`; the URL is commented on the PR (one comment, updated in place). URLs are public.
+- When the PR is closed or merged, the Preview is deleted. Cloudflare also drops the least recently used Preview when the per-Worker limit (100 on the free plan) is hit.
+- Manual: Actions → "PR preview (Cloudflare)" → Run workflow, with a branch/SHA and a name, to preview any branch (e.g. a PR whose base branch doesn't have this workflow); tick "delete" to remove a Preview by name. Locally: `npx wrangler preview delete --name <name>`.
+- Needs repo secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit) and `CLOUDFLARE_ACCOUNT_ID`. If the Worker doesn't exist yet, the first run creates it with `wrangler deploy` (workers.dev only; no custom domain).
+
+---
+
 ## Project Reference
 
 ### Commands

@@ -1,0 +1,104 @@
+name: PR preview (Cloudflare)
+
+# Builds each pull request and publishes it as a Cloudflare Worker Preview named
+# `pr-<number>`, then comments the URL on the PR. The Preview is deleted when the
+# PR is closed or merged. Production is unaffected: alextio.com stays on GitHub Pages.
+#
+# Needs repo secrets CLOUDFLARE_API_TOKEN (Workers Scripts: Edit) and CLOUDFLARE_ACCOUNT_ID.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  # Manual run: preview any branch, or delete a Preview by name.
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or SHA to preview
+        required: true
+      name:
+        description: Preview name (lowercase letters, digits, hyphens)
+        required: true
+      delete:
+        description: Delete this Preview instead of deploying it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number || inputs.name }}
+  cancel-in-progress: true
+
+env:
+  WRANGLER: npx --yes wrangler@4.171.0
+  PREVIEW_NAME: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || inputs.name }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  deploy:
+    # Skip closed PRs, delete requests, and PRs from forks (they don't get secrets).
+    if: >-
+      (github.event_name == 'pull_request' && github.event.action != 'closed' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && !inputs.delete)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha }}
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.26.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm build
+
+      - name: Publish Preview
+        id: preview
+        run: |
+          publish() { $WRANGLER preview --name "$PREVIEW_NAME" --json > preview.json; }
+          # The very first Preview needs the Worker to exist; create it (workers.dev only) and retry.
+          if ! publish; then
+            echo "Preview failed; deploying the Worker once so it exists, then retrying."
+            $WRANGLER deploy
+            publish
+          fi
+          cat preview.json
+          url=$(jq -r '(.. | objects | (.preview_url? // .previewUrl? // .url?) | strings | select(startswith("https://"))) // empty' preview.json | head -n1 || true)
+          [ -n "$url" ] || url=$(grep -oE 'https://[^"]+workers\.dev[^"]*' preview.json | head -n1 || true)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment URL on the PR
+        if: github.event_name == 'pull_request' && steps.preview.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.preview.outputs.url }}
+        run: |
+          gh pr comment ${{ github.event.pull_request.number }} --repo "$GITHUB_REPOSITORY" \
+            --edit-last --create-if-none \
+            --body "🔍 Preview of \`${{ github.event.pull_request.head.sha }}\`: $URL"$'\n\n'"Deleted automatically when this PR is closed."
+
+  cleanup:
+    if: >-
+      (github.event_name == 'pull_request' && github.event.action == 'closed' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && inputs.delete)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: wrangler.jsonc
+          sparse-checkout-cone-mode: false
+      - name: Delete Preview
+        run: $WRANGLER preview delete --name "$PREVIEW_NAME" --skip-confirmation
