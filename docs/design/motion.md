@@ -11,7 +11,7 @@ Choreography behind the `motion` tokens in `DESIGN.md`.
 
 ## Stagger
 
-- Hero children are 0.2s apart (avatar, `h1` at 0.2s, text at 0.4s).
+- Hero entrance: avatar at 0s, `h1` at 0.2s, the subtitle line at 0.4s, the "Say hi" line at 0.55s, then the GitHub and LinkedIn links at 0.7s and 0.8s.
 - On `/blog`, the label enters first and the list 0.15s later.
 - The home writing section has no page-load entrance; it reveals on
   scroll (below).

@@ -30,12 +30,12 @@ const posts = await getCollection('blog');
           Hi, I'm <span class="text-accent-gradient">Alex</span>.
         </h1>
 
-        <div class="enter space-y-3.5" style="--enter-delay:.4s">
-          <p class="text-sm leading-relaxed tracking-wide text-hero-muted sm:text-base">
+        <div class="space-y-3.5">
+          <p class="enter text-sm leading-relaxed tracking-wide text-hero-muted sm:text-base" style="--enter-delay:.4s">
             Former English teacher. Aspiring Infra Engineer.
           </p>
-          <p class="text-sm font-light text-muted-foreground">
-            Say hi on <a href={github.href} target="_blank" rel="noopener noreferrer" class="social-link"><svg class="social-link__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={github.path} /></svg><span class="social-link__label">{github.name}</span></a> or <a href={linkedin.href} target="_blank" rel="noopener noreferrer" class="social-link"><svg class="social-link__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedin.path} /></svg><span class="social-link__label">{linkedin.name}</span></a>.
+          <p class="enter text-sm font-light text-muted-foreground" style="--enter-delay:.55s">
+            Say hi on <a href={github.href} target="_blank" rel="noopener noreferrer" class="social-link enter" style="--enter-delay:.7s"><svg class="social-link__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={github.path} /></svg><span class="social-link__label">{github.name}</span></a> or <a href={linkedin.href} target="_blank" rel="noopener noreferrer" class="social-link enter" style="--enter-delay:.8s"><svg class="social-link__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedin.path} /></svg><span class="social-link__label">{linkedin.name}</span></a>.
           </p>
         </div>
       </div>
