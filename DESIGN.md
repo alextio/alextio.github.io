@@ -169,6 +169,7 @@ spacing:
   article-max: 840px
   section-gap: 160px         # mt-40 between home sections
   header-to-content: 20px    # mt-5, section label row to list
+  hero-to-writing: 48px      # pt-12 on #blog (32px, pt-8, below sm); no rule between
   section-label-gap: 10px    # index, label and rule
   list-row: 22px             # py-[22px] per post row
   post-row-gap: 24px         # thumbnail to text
@@ -231,6 +232,10 @@ motion:
     duration: 900ms
     delay: 0ms
     timingFunction: cubic-bezier(0.65, 0, 0.35, 1)
+  scroll-reveal:              # home writing rows; fade-in-bottom, 80ms stagger
+    duration: 600ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.39, 0.575, 0.565, 1)
   level-enter:
     duration: 700ms
     delay: 0ms
@@ -406,7 +411,9 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
 
 - **Page shell:** `main` is `content-max` wide with `page-gutter` padding
   (`page-gutter-mobile` below `sm`). Articles narrow to `article-max`.
-- **Section rhythm:** home sections are `section-gap` apart. Content starts
+- **Section rhythm:** home sections are `section-gap` apart. The writing
+  section sits `hero-to-writing` below the hero, with no rule between them
+  (the gradient `section-rule` is only used on post pages). Content starts
   `header-to-content` below the header. A section header is one row: a
   numbered `section-label` that stretches to fill it, then a "See all" link
   on the right when the section shows only part of its list.
@@ -439,11 +446,18 @@ Details: `@docs/design/effects.md`.
 ## Motion & Micro-interaction
 
 - Things enter by fading up from blurred to sharp (`motion.enter`) and
-  leave by blurring out (`motion.exit`). A section's header row enters
-  first and its list about 0.1s later.
+  leave by blurring out (`motion.exit`). On `/blog` the label enters on
+  page load and the list 0.15s later.
+- **Scroll reveal (home writing):** the header row and then each row
+  (80ms apart) fade up (`motion.scroll-reveal`) the first time the section
+  scrolls into view, once per page load; if it's already in view on load,
+  it reveals at once. Items are hidden only after the script marks them
+  pending, so without JS, or under `reduce`, everything is simply visible.
 - Hovers are slow and springy (`motion.springy`, 500–800ms); popovers are
-  quick (`motion.popover`). Post-row thumbnails zoom with
-  `motion.image-zoom`.
+  quick (`motion.popover`).
+- **Post-row hover:** text never moves. The title turns `primary-soft` and
+  a 1px underline draws in left to right (600ms springy); the thumbnail
+  zooms to 1.08 (700ms springy) and saturates.
 - Respect `prefers-reduced-motion`: no transforms or blurs under `reduce`.
 
 Keyframes, page transitions and the dock spring:

@@ -68,10 +68,20 @@ The blog list on home and `/blog`.
 - **Text:** `post-meta` (`<time>` date · `N min read`), then `post-title`
   (`line-clamp-2`), then `post-description` if set (`line-clamp-2`). No
   tags and no "Read more" in the row; tags show on the post page.
-- On hover or `:focus-visible`: the image scales to 1.06 and saturates to
-  1 (`motion.image-zoom`); the title turns `primary-soft`; title and
-  description move 6px right (700ms springy, the description 30ms later).
-  Under `reduce` there's no scale or movement.
+- On hover or `:focus-visible` of the row link (hovering the image counts):
+  - the image scales to 1.08 (`scale`, 700ms `--ease-springy`) and
+    saturates from .85 to 1 (600ms ease);
+  - the title turns `primary-soft` (300ms);
+  - an underline draws in left to right under the title text, and
+    retracts on leave. The text is wrapped in
+    `<span class="post-row__title-text">` with a 1px `currentColor`
+    gradient background at `0 100%`, `background-size: 0% 1px → 100% 1px`
+    (600ms `--ease-springy`) and 2px `padding-bottom`, so it follows both
+    clamped lines.
+  - Title and description never move.
+  - Under `reduce` there's no scale, and the underline and color change
+    appear instantly.
+- On home, rows reveal on scroll: see `@docs/design/motion.md#scroll-reveal`.
 - The title is `h2` by default. Set `headingAs="h3"` when the list sits
   under an `h2` section label, as on home.
 - Home shows the newest 3 (`recentPosts`); `/blog` shows all
