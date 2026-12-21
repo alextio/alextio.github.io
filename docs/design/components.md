@@ -30,7 +30,7 @@ component moves and composes. Token names in backticks refer to
 - Rendered only when the section shows part of its list: on home, when
   there are more than 3 posts (`recentPosts(...).hasMore` from
   `src/lib/recentPosts.ts`). `/blog` lists everything, so it has none.
-- Implemented inline in `src/pages/index.astro` (`.see-all`).
+- Implemented in `src/components/WritingSection.astro` (`.see-all`).
 
 ## social-link
 
