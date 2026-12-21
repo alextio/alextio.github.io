@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * The sample post at `src/content/blog/hello-world.md` (slug/id: `hello-world`),
@@ -92,6 +92,102 @@ export async function tabTo(page: Page, target: Locator, maxTabs = 40) {
 export const rowLink = (scope: Page | Locator): Locator => scope.locator(`a[href="/blog/${SAMPLE_POST.id}"]`);
 
 /**
+ * The title heading (h2 on /blog, h3 on home) of a row. Use this rather than `getByText`, which
+ * would match the inner underline span once the title text is wrapped in one.
+ */
+export const rowTitle = (row: Locator): Locator => row.getByRole('heading', { name: SAMPLE_POST.title, exact: true });
+
+/** The row's description paragraph. */
+export const rowDesc = (row: Locator): Locator => row.getByText(SAMPLE_POST.description, { exact: true });
+
+/**
+ * The title's underline: the element inside the title heading that holds the title text and
+ * paints a `linear-gradient` background (the line is drawn by growing `background-size`).
+ * Returns `null` when there is no such element.
+ */
+export async function titleUnderline(row: Locator) {
+  return rowTitle(row).evaluate((h) => {
+    const el = (Array.from(h.querySelectorAll('*')) as HTMLElement[]).find(
+      (e) => getComputedStyle(e).backgroundImage.includes('linear-gradient') && e.textContent!.trim() === h.textContent!.trim(),
+    );
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    const names = cs.transitionProperty.split(',').map((x) => x.trim());
+    const durs = cs.transitionDuration.split(',').map((x) => x.trim());
+    const easings = cs.transitionTimingFunction.split(/,(?![^(]*\))/).map((x) => x.trim());
+    const i = names.findIndex((n) => n === 'background-size' || n === 'all' || n === 'background');
+    const toSec = (d: string) => (d.endsWith('ms') ? parseFloat(d) / 1000 : parseFloat(d));
+    return {
+      tag: el.tagName,
+      backgroundImage: cs.backgroundImage,
+      backgroundSize: cs.backgroundSize,
+      backgroundRepeat: cs.backgroundRepeat,
+      backgroundPosition: cs.backgroundPosition,
+      color: cs.color,
+      paddingBottom: parseFloat(cs.paddingBottom),
+      /** Transition of background-size, or null when it isn't transitioned. */
+      sizeTransition: i < 0 ? null : { seconds: toSec(durs[i % durs.length]), easing: easings[i % easings.length] },
+    };
+  });
+}
+
+/**
+ * Samples an element's horizontal + vertical offset from `translate`/`transform` for `ms`
+ * milliseconds and returns the largest absolute value seen (0 when it never moves).
+ */
+export async function maxOffsetDuring(loc: Locator, ms = 900) {
+  return loc.evaluate(
+    (el, ms) =>
+      new Promise<number>((resolve) => {
+        let max = 0;
+        const end = performance.now() + ms;
+        const tick = () => {
+          const cs = getComputedStyle(el);
+          if (cs.translate && cs.translate !== 'none') {
+            for (const v of cs.translate.split(' ')) max = Math.max(max, Math.abs(parseFloat(v)));
+          }
+          if (cs.transform && cs.transform !== 'none') {
+            const m = new DOMMatrixReadOnly(cs.transform);
+            max = Math.max(max, Math.abs(m.e), Math.abs(m.f));
+          }
+          if (performance.now() < end) requestAnimationFrame(tick);
+          else resolve(max);
+        };
+        tick();
+      }),
+    ms,
+  );
+}
+
+/**
+ * Reveal state of an element: its opacity multiplied by every ancestor's (so hiding a wrapper
+ * counts), and whether it or any ancestor is still offset/scaled by a transform or blurred.
+ */
+export async function revealState(loc: Locator) {
+  return loc.evaluate((el) => {
+    let opacity = 1;
+    let transformed = false;
+    let blurred = false;
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      opacity *= parseFloat(cs.opacity);
+      if (cs.transform && cs.transform !== 'none') {
+        const m = new DOMMatrixReadOnly(cs.transform);
+        if (Math.abs(m.e) > 0.5 || Math.abs(m.f) > 0.5 || Math.abs(m.a - 1) > 0.001 || Math.abs(m.d - 1) > 0.001)
+          transformed = true;
+      }
+      if (cs.translate && cs.translate !== 'none' && cs.translate.split(' ').some((v) => Math.abs(parseFloat(v)) > 0.5))
+        transformed = true;
+      if (cs.scale && cs.scale !== 'none' && cs.scale.split(' ').some((v) => Math.abs(parseFloat(v) - 1) > 0.001))
+        transformed = true;
+      const blur = /blur\(([\d.]+)px\)/.exec(cs.filter);
+      if (blur && parseFloat(blur[1]) > 0.1) blurred = true;
+    }
+    return { opacity: Math.round(opacity * 1000) / 1000, transformed, blurred };
+  });
+}
+
+/**
  * The thumbnail box of a row: the nearest ancestor of the row's <img> (inside the link)
  * that clips overflow. Returns its geometry and styles.
  */
@@ -141,7 +237,7 @@ export async function rowStyles(row: Locator) {
     link,
     thumb: await thumbnailInfo(row).then(({ width, height, radius, boxShadow, bg }) => ({ width, height, radius, boxShadow, bg })),
     meta: await pick(row.locator('time').locator('xpath=..')),
-    title: await pick(row.getByText(SAMPLE_POST.title, { exact: true })),
+    title: await pick(rowTitle(row)),
     description: await pick(row.getByText(SAMPLE_POST.description, { exact: true })),
   };
 }
@@ -239,4 +335,40 @@ export async function sectionLabelInfo(heading: Locator) {
       rule,
     };
   });
+}
+
+/** Springy easing token (`--ease-springy`) as Chromium serializes it. */
+export const EASE_SPRINGY = 'cubic-bezier(0.23, 1, 0.32, 1)';
+/** Entrance easing token (`motion.enter` / `--ease-enter`). */
+export const EASE_ENTER = 'cubic-bezier(0.39, 0.575, 0.565, 1)';
+
+/**
+ * Hover (or keyboard-focus) a post row and check the row hover contract shared by home and /blog:
+ * title turns primary-soft and draws its underline (background-size 0% 1px -> 100% 1px), the
+ * thumbnail scales to 1.08 and saturates, and neither title nor description moves.
+ */
+export async function expectRowHoverContract(page: Page, row: Locator, via: 'hover' | 'focus' = 'hover') {
+  const title = rowTitle(row);
+  const desc = rowDesc(row);
+  const img = row.locator('img');
+
+  await page.mouse.move(0, 0);
+  await row.scrollIntoViewIfNeeded();
+  await settle(page);
+  const rest = await titleUnderline(row);
+  expect(rest, 'title text is wrapped in an element with a linear-gradient underline').not.toBeNull();
+  expect(rest!.backgroundSize).toBe('0% 1px');
+
+  if (via === 'hover') await row.hover();
+  else await tabTo(page, row);
+
+  // Text never moves while the hover transitions run.
+  const [titleMax, descMax] = await Promise.all([maxOffsetDuring(title), maxOffsetDuring(desc)]);
+  expect(titleMax, 'title must not translate on hover/focus').toBe(0);
+  expect(descMax, 'description must not translate on hover/focus').toBe(0);
+
+  await expect.poll(() => title.evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(COLORS.primarySoft);
+  await expect.poll(async () => (await titleUnderline(row))?.backgroundSize, { timeout: 3000 }).toBe('100% 1px');
+  await expect.poll(async () => (await effectiveTransform(img)).scale, { timeout: 3000 }).toBeCloseTo(1.08, 2);
+  await expect.poll(() => img.evaluate((el) => getComputedStyle(el).filter), { timeout: 3000 }).toBe('saturate(1)');
 }

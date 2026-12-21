@@ -3,11 +3,13 @@ import {
   COLORS,
   SAMPLE_POST,
   effectiveTransform,
+  expectRowHoverContract,
   listDividerInfo,
   rowLink,
   sectionLabelInfo,
   settle,
   thumbnailInfo,
+  titleUnderline,
 } from './fixtures';
 
 const main = (page: Page): Locator => page.locator('main');
@@ -89,16 +91,41 @@ test.describe('/blog index', () => {
     expect(t.x + t.width).toBeLessThanOrEqual(titleBox.x + 1);
   });
 
-  test('row hover: title turns primary-soft and thumbnail scales up', async ({ page }) => {
+  test('row hover: title turns primary-soft and draws its underline; text does not move; image scales 1.08', async ({
+    page,
+  }) => {
+    await expectRowHoverContract(page, rowLink(main(page)), 'hover');
+  });
+
+  test('row :focus-visible: same as hover (primary-soft title, underline, 1.08 image, no text movement)', async ({
+    page,
+  }) => {
+    await expectRowHoverContract(page, rowLink(main(page)), 'focus');
+  });
+
+  test('title underline is collapsed at rest (0% 1px) and retracts after the pointer leaves', async ({ page }) => {
     const row = rowLink(main(page));
-    const title = row.getByText(SAMPLE_POST.title, { exact: true });
+    await page.mouse.move(0, 0);
+    expect((await titleUnderline(row))?.backgroundSize).toBe('0% 1px');
+    await row.hover();
+    await expect.poll(async () => (await titleUnderline(row))?.backgroundSize, { timeout: 3000 }).toBe('100% 1px');
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => (await titleUnderline(row))?.backgroundSize, { timeout: 3000 }).toBe('0% 1px');
+  });
+
+  test('reduced motion: no thumbnail zoom; underline still appears, instantly', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/blog');
+    await settle(page);
+    const row = rowLink(main(page));
+    const rest = await titleUnderline(row);
+    expect(rest).not.toBeNull();
+    expect(rest!.sizeTransition === null || rest!.sizeTransition.seconds <= 0.05).toBe(true);
     await page.mouse.move(0, 0);
     await row.hover();
-    await expect.poll(() => title.evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(COLORS.primarySoft);
-    await expect.poll(async () => (await effectiveTransform(row.locator('img'))).scale, { timeout: 3000 }).toBeCloseTo(
-      1.06,
-      2,
-    );
+    await expect.poll(async () => (await titleUnderline(row))?.backgroundSize, { timeout: 1000 }).toBe('100% 1px');
+    await page.waitForTimeout(300);
+    expect((await effectiveTransform(row.locator('img'))).scale).toBe(1);
   });
 
   test('list is a single column with 1px divider borders only between items', async ({ page }) => {

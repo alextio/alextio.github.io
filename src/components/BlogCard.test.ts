@@ -103,6 +103,11 @@ describe('BlogCard (post row)', () => {
     expect(text(html)).toMatch(/A Card Title$/);
   });
 
+  it('wraps the title text in a <span> inside the heading (it carries the hover underline)', async () => {
+    const html = stripStyles(await render(basePost));
+    expect(html).toMatch(/<h2\b[^>]*>\s*<span\b[^>]*>\s*A Card Title\s*<\/span>\s*<\/h2>/);
+  });
+
   it('renders no tags and no "Read more"', async () => {
     const html = await render(basePost);
     for (const tag of basePost.data.tags) expect(html).not.toContain(tag);

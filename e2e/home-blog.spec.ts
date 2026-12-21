@@ -1,23 +1,59 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   COLORS,
+  EASE_ENTER,
+  EASE_SPRINGY,
   SAMPLE_POST,
   effectiveTransform,
+  expectRowHoverContract,
   isTransparent,
   listDividerInfo,
   maxTransitionSeconds,
   rowLink,
   rowStyles,
+  rowTitle,
+  revealState,
   sectionLabelInfo,
   settle,
   tabTo,
   thumbnailInfo,
+  titleUnderline,
 } from './fixtures';
 
 const hero = (page: Page): Locator => page.locator('main section.hero');
 const blogSection = (page: Page): Locator => page.locator('main section#blog');
 const writingHeading = (page: Page): Locator =>
   blogSection(page).getByRole('heading', { level: 2, name: 'Writing', exact: true });
+const rowItems = (page: Page): Locator => blogSection(page).locator('ul:not(a ul) > li');
+
+/**
+ * The writing section's header row: the nearest flex wrapper of the h2 that doesn't contain the
+ * list. Marked with `data-test-header-row` so it can be used as a locator.
+ */
+async function headerRow(page: Page): Promise<Locator> {
+  await writingHeading(page).evaluate((h) => {
+    const ul = h.closest('section')!.querySelector('ul');
+    let n = h.parentElement;
+    while (n && n.tagName !== 'SECTION') {
+      if (!n.contains(ul) && getComputedStyle(n).display === 'flex') {
+        n.setAttribute('data-test-header-row', '');
+        return;
+      }
+      n = n.parentElement;
+    }
+    throw new Error('no header row');
+  });
+  return blogSection(page).locator('[data-test-header-row]');
+}
+
+/** Scroll the writing section into view and wait until its scroll reveal has finished. */
+async function revealWriting(page: Page) {
+  await blogSection(page).scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await revealState(rowItems(page).first())).opacity, { timeout: 3000 }).toBe(1);
+  await settle(page);
+}
+
+type SeenAnimation = { start: number; duration: number; easing: string; from: Record<string, unknown> };
 
 const SOCIALS = [
   { name: 'GitHub', href: 'https://github.com/alextio' },
@@ -191,11 +227,239 @@ test.describe('home page — hero', () => {
   });
 });
 
+test.describe('home page — between hero and writing', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+  });
+
+  test('no section rule between the hero and #blog', async ({ page }) => {
+    const rulesBetween = await page.evaluate(() => {
+      const heroEl = document.querySelector('main section.hero')!;
+      const blog = document.querySelector('main section#blog')!;
+      return Array.from(document.querySelectorAll('.section-rule')).filter(
+        (el) =>
+          heroEl.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING &&
+          el.compareDocumentPosition(blog) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).length;
+    });
+    expect(rulesBetween).toBe(0);
+    // Nothing at all sits between them: #blog directly follows the hero.
+    expect(await hero(page).evaluate((el) => el.nextElementSibling?.id)).toBe('blog');
+  });
+
+  test('#blog padding: 48px top and 160px bottom at 1280px, 64px scroll margin', async ({ page }) => {
+    const s = await blogSection(page).evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { pt: cs.paddingTop, pb: cs.paddingBottom, smt: cs.scrollMarginTop };
+    });
+    expect(s).toEqual({ pt: '48px', pb: '160px', smt: '64px' });
+  });
+
+  test('#blog padding-top is 32px below the sm breakpoint', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/');
+    expect(await blogSection(page).evaluate((el) => getComputedStyle(el).paddingTop)).toBe('32px');
+  });
+});
+
+test.describe('home page — writing section scroll reveal', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+  });
+
+  test('below the fold on load: header row and rows stay hidden (opacity 0) until scrolled into view', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await settle(page);
+    // Give any (wrong) load-time reveal time to run.
+    await page.waitForTimeout(1000);
+    const header = await headerRow(page);
+    expect((await revealState(header)).opacity).toBe(0);
+    const items = await rowItems(page).all();
+    expect(items.length).toBeGreaterThan(0);
+    for (const li of items) expect((await revealState(li)).opacity).toBe(0);
+  });
+
+  test('scrolling #blog into view reveals the header row and every row: opacity 1, untransformed, sharp', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await settle(page);
+    const header = await headerRow(page);
+    await blogSection(page).scrollIntoViewIfNeeded();
+    for (const loc of [header, ...(await rowItems(page).all())]) {
+      await expect
+        .poll(() => revealState(loc), { timeout: 3000 })
+        .toEqual({ opacity: 1, transformed: false, blurred: false });
+    }
+  });
+
+  test('reveal animation: fade-in-bottom (up from blurred), 600ms, enter easing; header first, rows 80ms apart', async ({
+    page,
+  }) => {
+    // Render three rows (the site has one real post) by duplicating the <li> in the home HTML.
+    await page.route(
+      (url) => url.pathname === '/',
+      async (route) => {
+        const res = await route.fetch();
+        const html = await res.text();
+        const patched = html.replace(/(<ul\b[^>]*>)(\s*<li\b[\s\S]*?<\/li>)/, (_m, ul, li) => ul + li + li + li);
+        await route.fulfill({ response: res, body: patched });
+      },
+    );
+    await page.goto('/');
+    await settle(page);
+    await expect(rowItems(page)).toHaveCount(3);
+    await headerRow(page);
+
+    // Record the first animation seen on each target while scrolling the section into view.
+    const seen = await page.evaluate(
+      () =>
+        new Promise<(SeenAnimation | null)[]>((resolve) => {
+          const section = document.querySelector('main section#blog')!;
+          const targets = [
+            section.querySelector('[data-test-header-row]')!,
+            ...Array.from(section.querySelectorAll('ul:not(a ul) > li')),
+          ];
+          const found: (SeenAnimation | null)[] = targets.map(() => null);
+          const deadline = performance.now() + 3000;
+          const tick = () => {
+            targets.forEach((t, i) => {
+              if (found[i]) return;
+              const a = t.getAnimations()[0];
+              if (!a || a.startTime === null) return;
+              const effect = a.effect as KeyframeEffect;
+              const timing = effect.getTiming();
+              const frames = effect.getKeyframes();
+              found[i] = {
+                start: Number(a.startTime) + Number(timing.delay ?? 0),
+                duration: Number(timing.duration),
+                easing: [timing.easing, ...frames.map((f) => f.easing)].join(' '),
+                from: frames[0] as unknown as Record<string, unknown>,
+              };
+            });
+            if (found.every(Boolean) || performance.now() > deadline) resolve(found);
+            else requestAnimationFrame(tick);
+          };
+          section.scrollIntoView();
+          tick();
+        }),
+    );
+
+    expect(seen.every(Boolean), 'header row and each row run an animation when revealed').toBe(true);
+    const all = seen.map((x) => x!);
+    for (const a of all) {
+      expect(a.duration).toBe(600);
+      expect(a.easing).toContain(EASE_ENTER);
+      expect(String(a.from.opacity)).toBe('0');
+      expect(String(a.from.filter)).toMatch(/blur\(/);
+      expect(String(a.from.transform)).toMatch(/translateY\(|matrix/);
+    }
+    const [header, ...rows] = all;
+    expect(rows[0].start).toBeGreaterThan(header.start);
+    // 80ms between rows (±~16ms, one frame).
+    for (let i = 1; i < rows.length; i++) expect(Math.abs(rows[i].start - rows[i - 1].start - 80)).toBeLessThanOrEqual(17);
+  });
+
+  test('reveals only once: scrolling away and back does not hide or re-animate the rows', async ({ page }) => {
+    await page.goto('/');
+    await settle(page);
+    await revealWriting(page);
+    const li = rowItems(page).first();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    expect((await revealState(li)).opacity).toBe(1);
+    await blogSection(page).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(100);
+    const running = await blogSection(page).evaluate(
+      (s) =>
+        Array.from(s.querySelectorAll('*'))
+          .concat(s)
+          .flatMap((el) => el.getAnimations().filter((a) => a.playState === 'running')).length,
+    );
+    expect(running).toBe(0);
+    expect(await revealState(li)).toEqual({ opacity: 1, transformed: false, blurred: false });
+  });
+
+  test('already in view on load (anchor link to #blog): rows reveal without further scrolling', async ({ page }) => {
+    await page.goto('/#blog');
+    const header = await headerRow(page);
+    for (const loc of [header, ...(await rowItems(page).all())]) {
+      await expect.poll(async () => (await revealState(loc)).opacity, { timeout: 3000 }).toBe(1);
+    }
+  });
+
+  test('/blog keeps its page-load entrance (no scroll reveal there)', async ({ page }) => {
+    await page.goto('/blog');
+    const ul = page.locator('main ul:not(a ul)').first();
+    expect(await ul.evaluate((el) => el.classList.contains('enter') || !!el.closest('.enter'))).toBe(true);
+    await settle(page);
+    expect((await revealState(ul.locator('> li').first())).opacity).toBe(1);
+  });
+});
+
+test.describe('home page — writing section with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+  });
+
+  test('rows and header are visible without scrolling into view, and nothing animates', async ({ page }) => {
+    await page.waitForTimeout(300);
+    const header = await headerRow(page);
+    expect((await revealState(header)).opacity).toBe(1);
+    for (const li of await rowItems(page).all()) {
+      expect(await revealState(li)).toEqual({ opacity: 1, transformed: false, blurred: false });
+    }
+    await blogSection(page).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(100);
+    const animations = await blogSection(page).evaluate(
+      (s) =>
+        Array.from(s.querySelectorAll('*'))
+          .concat(s)
+          .flatMap((el) => el.getAnimations()).length,
+    );
+    expect(animations).toBe(0);
+  });
+
+  test('row hover: thumbnail does not scale; title underline still appears, instantly', async ({ page }) => {
+    const row = rowLink(blogSection(page));
+    await row.scrollIntoViewIfNeeded();
+    const rest = await titleUnderline(row);
+    expect(rest).not.toBeNull();
+    expect(rest!.sizeTransition === null || rest!.sizeTransition.seconds <= 0.05).toBe(true);
+    await page.mouse.move(0, 0);
+    await row.hover();
+    await expect.poll(async () => (await titleUnderline(row))?.backgroundSize, { timeout: 1000 }).toBe('100% 1px');
+    await page.waitForTimeout(300);
+    expect((await effectiveTransform(row.locator('img'))).scale).toBe(1);
+  });
+});
+
+test.describe('home page — writing section without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('rows and header are visible (opacity 1) without scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    await expect(rowItems(page)).toHaveCount(1);
+    // Poll: nothing may keep them hidden (a CSS-only hide would stay at 0 forever without JS).
+    for (const loc of [writingHeading(page), ...(await rowItems(page).all())]) {
+      await expect.poll(async () => (await revealState(loc)).opacity, { timeout: 2000 }).toBe(1);
+    }
+  });
+});
+
 test.describe('home page — writing section', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
     await settle(page);
+    await revealWriting(page);
   });
 
   test('section#blog is visible and comes after the hero', async ({ page }) => {
@@ -240,7 +504,7 @@ test.describe('home page — writing section', () => {
     expect(info.rule!.width).toBeGreaterThan(info.wrapperWidth / 2);
   });
 
-  test('header row is a flex row, items centered, 20px gap, with the entrance animation', async ({ page }) => {
+  test('header row is a flex row, items centered, 20px gap, without the page-load entrance', async ({ page }) => {
     const header = await writingHeading(page).evaluate((h) => {
       const ul = h.closest('section')!.querySelector('ul');
       let n = h.parentElement;
@@ -253,7 +517,7 @@ test.describe('home page — writing section', () => {
       }
       return { found: false, enter: false };
     });
-    expect(header).toEqual({ found: true, enter: true });
+    expect(header).toEqual({ found: true, enter: false });
   });
 
   test('old section header is gone: no "Learning in public" title, no pill, no "Blog" h2, no h3 title', async ({ page }) => {
@@ -294,11 +558,16 @@ test.describe('home page — writing section', () => {
     await expect(rowLink(blogSection(page)).locator('a')).toHaveCount(0);
   });
 
-  test('the list has the entrance animation', async ({ page }) => {
+  test('the list and its rows have no page-load entrance (they reveal on scroll instead)', async ({ page }) => {
     const enter = await blogSection(page)
       .locator('ul:not(a ul)')
-      .evaluate((ul) => ul.classList.contains('enter') || !!ul.closest('.enter:not(section)'));
-    expect(enter).toBe(true);
+      .evaluate(
+        (ul) =>
+          ul.classList.contains('enter') ||
+          !!ul.closest('.enter') ||
+          Array.from(ul.querySelectorAll(':scope > li')).some((li) => li.classList.contains('enter')),
+      );
+    expect(enter).toBe(false);
   });
 
   test('row link is a centered flex row with 24px gap and 22px vertical padding', async ({ page }) => {
@@ -372,13 +641,34 @@ test.describe('home page — writing section', () => {
     expect(s.filter).toBe('saturate(0.85)');
   });
 
-  test('row hover: thumbnail scales to 1.06 and saturates to 1', async ({ page }) => {
+  test('row hover: thumbnail scales to 1.08 and saturates to 1', async ({ page }) => {
     const row = rowLink(blogSection(page));
     const img = row.locator('img');
     await page.mouse.move(0, 0);
     await row.hover();
-    await expect.poll(async () => (await effectiveTransform(img)).scale, { timeout: 3000 }).toBeCloseTo(1.06, 2);
+    await expect.poll(async () => (await effectiveTransform(img)).scale, { timeout: 3000 }).toBeCloseTo(1.08, 2);
     await expect.poll(() => img.evaluate((el) => getComputedStyle(el).filter), { timeout: 3000 }).toBe('saturate(1)');
+  });
+
+  test('hovering the thumbnail image itself also zooms it to 1.08', async ({ page }) => {
+    const img = rowLink(blogSection(page)).locator('img');
+    await page.mouse.move(0, 0);
+    await img.hover();
+    await expect.poll(async () => (await effectiveTransform(img)).scale, { timeout: 3000 }).toBeCloseTo(1.08, 2);
+  });
+
+  test('thumbnail zoom transitions scale over 700ms with the springy easing', async ({ page }) => {
+    const t = await rowLink(blogSection(page))
+      .locator('img')
+      .evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const names = cs.transitionProperty.split(',').map((x) => x.trim());
+        const durs = cs.transitionDuration.split(',').map((x) => x.trim());
+        const easings = cs.transitionTimingFunction.split(/,(?![^(]*\))/).map((x) => x.trim());
+        const i = names.findIndex((n) => n === 'scale' || n === 'all');
+        return i < 0 ? null : { dur: durs[i % durs.length], easing: easings[i % easings.length] };
+      });
+    expect(t).toEqual({ dur: '0.7s', easing: EASE_SPRINGY });
   });
 
   test('meta line: DM Mono 12px subtle, "<date> · 1 min read" with an ISO datetime', async ({ page }) => {
@@ -409,8 +699,7 @@ test.describe('home page — writing section', () => {
   });
 
   test('title: Fustat 600 19px/1.3, -0.01em, white, clamped to 2 lines', async ({ page }) => {
-    const s = await rowLink(blogSection(page))
-      .getByText(SAMPLE_POST.title, { exact: true })
+    const s = await rowTitle(rowLink(blogSection(page)))
       .evaluate((el) => {
         const cs = getComputedStyle(el);
         return {
@@ -452,23 +741,42 @@ test.describe('home page — writing section', () => {
     expect(s.clamp).toBe('2');
   });
 
-  test('row hover: title turns primary-soft; title and description shift 6px right', async ({ page }) => {
-    const row = rowLink(blogSection(page));
-    const title = row.getByText(SAMPLE_POST.title, { exact: true });
-    const desc = row.getByText(SAMPLE_POST.description, { exact: true });
-    await page.mouse.move(0, 0);
-    const before = { title: (await effectiveTransform(title)).tx, desc: (await effectiveTransform(desc)).tx };
-    await row.hover();
-    await expect.poll(() => title.evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(COLORS.primarySoft);
-    await expect.poll(async () => (await effectiveTransform(title)).tx - before.title, { timeout: 3000 }).toBeCloseTo(6, 0);
-    await expect.poll(async () => (await effectiveTransform(desc)).tx - before.desc, { timeout: 3000 }).toBeCloseTo(6, 0);
+  test('row hover: title turns primary-soft and draws its underline; text does not move; image scales 1.08', async ({
+    page,
+  }) => {
+    await expectRowHoverContract(page, rowLink(blogSection(page)), 'hover');
   });
 
-  test('row :focus-visible: title turns primary-soft', async ({ page }) => {
+  test('row :focus-visible: same as hover (primary-soft title, underline, 1.08 image, no text movement)', async ({
+    page,
+  }) => {
+    await expectRowHoverContract(page, rowLink(blogSection(page)), 'focus');
+  });
+
+  test('title underline: a span wrapping the title text with a currentColor 1px gradient line, 600ms springy', async ({
+    page,
+  }) => {
     const row = rowLink(blogSection(page));
-    const title = row.getByText(SAMPLE_POST.title, { exact: true });
-    await tabTo(page, row);
-    await expect.poll(() => title.evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(COLORS.primarySoft);
+    await page.mouse.move(0, 0);
+    const u = await titleUnderline(row);
+    expect(u).not.toBeNull();
+    expect(u!.tag).toBe('SPAN');
+    // currentColor resolves to the title color (white at rest).
+    expect(u!.backgroundImage).toBe(`linear-gradient(${u!.color}, ${u!.color})`);
+    expect(u!.backgroundRepeat).toBe('no-repeat');
+    expect(u!.backgroundPosition).toBe('0% 100%');
+    expect(u!.backgroundSize).toBe('0% 1px');
+    expect(u!.sizeTransition).toEqual({ seconds: 0.6, easing: EASE_SPRINGY });
+    expect(u!.paddingBottom).toBeLessThanOrEqual(3);
+  });
+
+  test('underline retracts after the pointer leaves the row', async ({ page }) => {
+    const row = rowLink(blogSection(page));
+    await page.mouse.move(0, 0);
+    await row.hover();
+    await expect.poll(async () => (await titleUnderline(row))?.backgroundSize, { timeout: 3000 }).toBe('100% 1px');
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => (await titleUnderline(row))?.backgroundSize, { timeout: 3000 }).toBe('0% 1px');
   });
 
   test('list is a single column with 1px divider borders only between items', async ({ page }) => {

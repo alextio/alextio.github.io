@@ -122,6 +122,19 @@ describe('WritingSection', () => {
     expect(seeAllAnchors(html)).toHaveLength(1);
   });
 
+  it('has no page-load `.enter` entrance (rows reveal on scroll instead)', async () => {
+    const html = stripStyles(await render({ posts: makePosts(3) }));
+    expect(html).not.toMatch(/class="[^"]*\benter\b[^"]*"/);
+  });
+
+  it('section spacing: pt-8 sm:pt-12, keeps pb-40 and scroll-mt-16, drops the old pt-24 / sm:pt-40', async () => {
+    const html = stripStyles(await render({ posts: makePosts(1) }));
+    const cls = /<section\b[^>]*\bclass="([^"]*)"/.exec(html)?.[1].split(/\s+/) ?? [];
+    expect(cls).toEqual(expect.arrayContaining(['pt-8', 'sm:pt-12', 'pb-40', 'scroll-mt-16']));
+    expect(cls).not.toContain('pt-24');
+    expect(cls).not.toContain('sm:pt-40');
+  });
+
   it('does not mutate the input array', async () => {
     const posts = shuffled(makePosts(5));
     const before = posts.map((p) => p.id);
