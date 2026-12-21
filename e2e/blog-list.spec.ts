@@ -1,208 +1,127 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { SAMPLE_POST, isTransparent } from './fixtures';
+import {
+  COLORS,
+  SAMPLE_POST,
+  effectiveTransform,
+  listDividerInfo,
+  rowLink,
+  sectionLabelInfo,
+  settle,
+  thumbnailInfo,
+} from './fixtures';
 
-const cardLink = (page: Page): Locator => page.locator(`main a[href="/blog/${SAMPLE_POST.id}"]`);
+const main = (page: Page): Locator => page.locator('main');
+const pageHeading = (page: Page): Locator => main(page).getByRole('heading', { level: 1, name: 'Writing', exact: true });
 
-/** Combined transform of an element: its own `transform` plus Tailwind v4's separate `scale`/`translate` props. */
-async function effectiveTransform(loc: Locator) {
-  return loc.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    let scale = 1;
-    let tx = 0;
-    if (cs.transform && cs.transform !== 'none') {
-      const m = new DOMMatrixReadOnly(cs.transform);
-      scale *= Math.hypot(m.a, m.b);
-      tx += m.e;
-    }
-    if (cs.scale && cs.scale !== 'none') scale *= parseFloat(cs.scale.split(' ')[0]);
-    if (cs.translate && cs.translate !== 'none') tx += parseFloat(cs.translate.split(' ')[0]);
-    return { scale, tx };
-  });
-}
-
-test.describe('/blog list — blog card', () => {
+test.describe('/blog index', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/blog');
+    await settle(page);
   });
 
-  test('renders exactly one card link for the sample post pointing to /blog/<id>', async ({ page }) => {
-    await expect(cardLink(page)).toHaveCount(1);
+  test('keeps the "Back" link to the home page', async ({ page }) => {
+    const back = main(page).getByRole('link', { name: 'Back', exact: true });
+    await expect(back).toHaveCount(1);
+    await expect(back).toHaveAttribute('href', '/');
   });
 
-  test('the whole card (image, date, title, description, read more, tags) lives inside the single link', async ({ page }) => {
-    const link = cardLink(page);
-    await expect(link.locator('img')).toHaveCount(1);
-    await expect(link.getByText(SAMPLE_POST.dateRegex)).toBeVisible();
-    await expect(link.getByText(SAMPLE_POST.title, { exact: true })).toBeVisible();
-    await expect(link.getByText(SAMPLE_POST.description, { exact: true })).toBeVisible();
-    await expect(link.getByText(/read more/i)).toBeVisible();
-    for (const tag of SAMPLE_POST.tags) {
-      await expect(link.getByText(tag, { exact: true })).toBeVisible();
-    }
-    // No nested links inside the card link
-    await expect(link.locator('a')).toHaveCount(0);
+  test('page heading is a SectionLabel rendered as h1 "Writing" with an aria-hidden "01"', async ({ page }) => {
+    await expect(main(page).getByRole('heading', { level: 1 })).toHaveCount(1);
+    const h1 = pageHeading(page);
+    await expect(h1).toHaveCount(1);
+    const info = await sectionLabelInfo(h1);
+    expect(info).not.toBeNull();
+    expect(info!.indexText).toBe('01');
+    expect(info!.indexLeftOfHeading).toBe(true);
+    expect(info!.indexColor).toBe(COLORS.primarySoft);
+    expect(info!.heading.fontFamily).toMatch(/DM Mono/i);
+    expect(info!.heading.fontSize).toBe('11px');
+    expect(info!.heading.textTransform).toBe('uppercase');
+    expect(info!.heading.color).toBe(COLORS.subtle);
+    expect(info!.rule).not.toBeNull();
+    expect(info!.rule!.bg).toContain('linear-gradient');
   });
 
-  test('hero image loads, sits in a rounded overflow-clipped wrapper', async ({ page }) => {
-    const img = cardLink(page).locator('img');
-    await expect(img).toHaveAttribute('src', new RegExp(SAMPLE_POST.heroImage.replace(/[.]/g, '\\.')));
-    await expect
-      .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
-      .toBe(true);
-    const wrapper = await img.evaluate((el) => {
-      // find nearest ancestor (within the card) that clips overflow
-      let p = el.parentElement;
-      while (p && p.tagName !== 'A') {
-        const cs = getComputedStyle(p);
-        if (cs.overflow === 'hidden' || cs.overflowX === 'hidden' || cs.overflow === 'clip') {
-          return { clipped: true, radius: parseFloat(cs.borderTopLeftRadius) };
-        }
-        p = p.parentElement;
-      }
-      return { clipped: false, radius: 0 };
-    });
-    expect(wrapper.clipped).toBe(true);
-    expect(wrapper.radius).toBeGreaterThan(0);
+  test('old section header is gone: no "Learning in public", no "Blog" pill heading', async ({ page }) => {
+    await expect(main(page)).not.toContainText(/learning in public/i);
+    await expect(main(page).getByRole('heading', { name: 'Blog', exact: true })).toHaveCount(0);
+    await expect(main(page).getByRole('heading', { level: 3 })).toHaveCount(0);
   });
 
-  test('hero image scales up on card hover with a transition', async ({ page }) => {
-    const img = cardLink(page).locator('img');
-    const duration = await img.evaluate((el) => getComputedStyle(el).transitionDuration);
-    expect(duration.split(',').some((d) => parseFloat(d) > 0)).toBe(true);
-
-    const before = await effectiveTransform(img);
-    await page.mouse.move(0, 0);
-    await cardLink(page).hover();
-    await expect.poll(async () => (await effectiveTransform(img)).scale, { timeout: 3000 }).toBeGreaterThan(before.scale);
+  test('no "See all", "View all articles" or "Read more"', async ({ page }) => {
+    await expect(main(page)).not.toContainText(/see all/i);
+    await expect(main(page)).not.toContainText(/view all articles/i);
+    await expect(main(page)).not.toContainText(/read more/i);
   });
 
-  test('desktop: image is to the left of the text', async ({ page }) => {
-    const link = cardLink(page);
-    const imgBox = (await link.locator('img').boundingBox())!;
-    const titleBox = (await link.getByText(SAMPLE_POST.title, { exact: true }).boundingBox())!;
-    expect(imgBox.x + imgBox.width).toBeLessThanOrEqual(titleBox.x + 1);
+  test('lists every post as one link per <li> pointing to /blog/<id>', async ({ page }) => {
+    const items = main(page).locator('ul:not(a ul) > li');
+    await expect(items).toHaveCount(1);
+    await expect(items.first().locator('a')).toHaveCount(1);
+    await expect(items.first().locator('a')).toHaveAttribute('href', `/blog/${SAMPLE_POST.id}`);
+    await expect(rowLink(main(page)).locator('a')).toHaveCount(0);
   });
 
-  test('mobile: image stacks on top of the text', async ({ page }) => {
+  test('row: thumbnail (3:2, 132px) left of the text; meta "<date> · 1 min read"; no tags', async ({ page }) => {
+    const row = rowLink(main(page));
+    const t = await thumbnailInfo(row);
+    expect(t.found).toBe(true);
+    expect(t.width).toBeCloseTo(132, 0);
+    expect(t.height).toBeCloseTo(88, 0);
+    const titleBox = (await row.getByText(SAMPLE_POST.title, { exact: true }).boundingBox())!;
+    expect(t.x + t.width).toBeLessThanOrEqual(titleBox.x + 1);
+
+    await expect(row.locator('time').locator('xpath=..')).toHaveText(
+      new RegExp(`^\\s*${SAMPLE_POST.dateRegex.source}\\s*·\\s*${SAMPLE_POST.readingMinutes} min read\\s*$`),
+    );
+    await expect(row.getByText(SAMPLE_POST.description, { exact: true })).toBeVisible();
+    for (const tag of SAMPLE_POST.tags) await expect(row.getByText(tag, { exact: true })).toHaveCount(0);
+  });
+
+  test('mobile (375px): thumbnail stays left of the text at 92px wide', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/blog');
-    const link = cardLink(page);
-    const imgBox = (await link.locator('img').boundingBox())!;
-    const titleBox = (await link.getByText(SAMPLE_POST.title, { exact: true }).boundingBox())!;
-    expect(imgBox.y + imgBox.height).toBeLessThanOrEqual(titleBox.y + 1);
+    const row = rowLink(main(page));
+    const t = await thumbnailInfo(row);
+    expect(t.width).toBeCloseTo(92, 0);
+    const titleBox = (await row.getByText(SAMPLE_POST.title, { exact: true }).boundingBox())!;
+    expect(t.x + t.width).toBeLessThanOrEqual(titleBox.x + 1);
   });
 
-  test('order is date, then title, then description', async ({ page }) => {
-    const link = cardLink(page);
-    const date = (await link.getByText(SAMPLE_POST.dateRegex).boundingBox())!;
-    const title = (await link.getByText(SAMPLE_POST.title, { exact: true }).boundingBox())!;
-    const desc = (await link.getByText(SAMPLE_POST.description, { exact: true }).boundingBox())!;
-    expect(date.y).toBeLessThan(title.y);
-    expect(title.y).toBeLessThan(desc.y);
-  });
-
-  test('title is semibold and clamped to 2 lines', async ({ page }) => {
-    const title = cardLink(page).getByText(SAMPLE_POST.title, { exact: true });
-    const s = await title.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { weight: parseInt(cs.fontWeight, 10), clamp: cs.webkitLineClamp || cs.getPropertyValue('line-clamp') };
-    });
-    expect(s.weight).toBeGreaterThanOrEqual(600);
-    expect(s.clamp).toBe('2');
-  });
-
-  test('description is muted and clamped to 2 lines', async ({ page }) => {
-    const link = cardLink(page);
-    const titleColor = await link.getByText(SAMPLE_POST.title, { exact: true }).evaluate((el) => getComputedStyle(el).color);
-    const d = await link.getByText(SAMPLE_POST.description, { exact: true }).evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { color: cs.color, clamp: cs.webkitLineClamp || cs.getPropertyValue('line-clamp') };
-    });
-    expect(d.clamp).toBe('2');
-    expect(d.color).not.toBe(titleColor);
-  });
-
-  test('"Read more" is accent-colored and has an arrow icon that shifts right on hover', async ({ page }) => {
-    const link = cardLink(page);
-    const readMore = link.getByText(/read more/i);
-    const colors = await page.evaluate(() => {
-      const probe = (v: string) => {
-        const d = document.createElement('div');
-        d.style.color = v;
-        document.body.appendChild(d);
-        const c = getComputedStyle(d).color;
-        d.remove();
-        return c;
-      };
-      return { fg: probe('var(--foreground)'), muted: probe('var(--muted-foreground)') };
-    });
-    const rmColor = await readMore.evaluate((el) => getComputedStyle(el).color);
-    expect(rmColor).not.toBe(colors.fg);
-    expect(rmColor).not.toBe(colors.muted);
-
-    // The arrow svg is next to (or inside the same element as) the label
-    const arrow = readMore.locator("xpath=ancestor-or-self::*[.//*[local-name()='svg']][1]").locator('svg').first();
-    await expect(arrow).toBeVisible();
-    const before = await effectiveTransform(arrow);
+  test('row hover: title turns primary-soft and thumbnail scales up', async ({ page }) => {
+    const row = rowLink(main(page));
+    const title = row.getByText(SAMPLE_POST.title, { exact: true });
     await page.mouse.move(0, 0);
-    await link.hover();
-    await expect.poll(async () => (await effectiveTransform(arrow)).tx, { timeout: 3000 }).toBeGreaterThan(before.tx);
+    await row.hover();
+    await expect.poll(() => title.evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(COLORS.primarySoft);
+    await expect.poll(async () => (await effectiveTransform(row.locator('img'))).scale, { timeout: 3000 }).toBeCloseTo(
+      1.06,
+      2,
+    );
   });
 
-  test('tag chips: one per tag, rounded, monospace, small, zinc background', async ({ page }) => {
-    const link = cardLink(page);
-    for (const tag of SAMPLE_POST.tags) {
-      const chip = link.getByText(tag, { exact: true });
-      await expect(chip).toHaveCount(1);
-      const s = await chip.evaluate((el) => {
-        const cs = getComputedStyle(el);
-        return {
-          radius: parseFloat(cs.borderTopLeftRadius),
-          font: cs.fontFamily.toLowerCase(),
-          size: parseFloat(cs.fontSize),
-          bg: cs.backgroundColor,
-        };
-      });
-      expect(s.radius).toBeGreaterThan(0);
-      expect(s.font).toMatch(/mono|courier|consolas|menlo/);
-      expect(s.size).toBeLessThanOrEqual(14);
-      expect(isTransparent(s.bg)).toBe(false);
-    }
+  test('list is a single column with 1px divider borders only between items', async ({ page }) => {
+    const info = await listDividerInfo(main(page).locator('ul:not(a ul)').first());
+    expect(info.fullWidth).toBe(true);
+    expect(info.stacked).toBe(true);
+    expect(info.ulBorderTop).toBe(0);
+    expect(info.ulBorderBottom).toBe(0);
+    expect(info.firstTop).toBeNull();
+    expect(info.lastBottom).toBeNull();
+    for (const b of info.between) expect(b).toEqual({ width: 1, color: COLORS.divider });
   });
 
-  test('"Read more" and tags share the bottom row on opposite sides', async ({ page }) => {
-    const link = cardLink(page);
-    const rm = (await link.getByText(/read more/i).boundingBox())!;
-    const tag = (await link.getByText(SAMPLE_POST.tags[0], { exact: true }).boundingBox())!;
-    const desc = (await link.getByText(SAMPLE_POST.description, { exact: true }).boundingBox())!;
-    expect(rm.y).toBeGreaterThan(desc.y);
-    expect(tag.y).toBeGreaterThan(desc.y);
-    // roughly vertically aligned (same row)
-    expect(Math.abs(rm.y + rm.height / 2 - (tag.y + tag.height / 2))).toBeLessThan(16);
-    expect(tag.x).toBeGreaterThan(rm.x + rm.width);
+  test('posts are listed newest first', async ({ page }) => {
+    const times = await main(page)
+      .locator('a[href^="/blog/"] time[datetime]')
+      .evaluateAll((els) => els.map((e) => Date.parse(e.getAttribute('datetime')!)));
+    expect(times.length).toBeGreaterThan(0);
+    expect(times).toEqual([...times].sort((a, b) => b - a));
   });
 
-  test('cards are separated by a top border divider', async ({ page }) => {
-    const hasTopBorder = await cardLink(page).evaluate((el) => {
-      let n: Element | null = el;
-      while (n && n.tagName !== 'MAIN') {
-        const cs = getComputedStyle(n);
-        if (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none') return true;
-        n = n.parentElement;
-      }
-      return false;
-    });
-    expect(hasTopBorder).toBe(true);
-  });
-
-  test('no reading time is shown', async ({ page }) => {
-    await expect(cardLink(page)).toHaveCount(1);
-    await expect(page.locator('main')).not.toContainText(/min(ute)?s? read/i);
-  });
-
-  test('clicking the card navigates to the post', async ({ page }) => {
-    await cardLink(page).click();
+  test('clicking the row navigates to the post', async ({ page }) => {
+    await rowLink(main(page)).click();
     await expect(page).toHaveURL(new RegExp(`/blog/${SAMPLE_POST.id}/?$`));
   });
 });

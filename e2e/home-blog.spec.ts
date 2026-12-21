@@ -1,71 +1,201 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { SAMPLE_POST, isTransparent } from './fixtures';
+import {
+  COLORS,
+  SAMPLE_POST,
+  effectiveTransform,
+  isTransparent,
+  listDividerInfo,
+  maxTransitionSeconds,
+  rowLink,
+  rowStyles,
+  sectionLabelInfo,
+  settle,
+  tabTo,
+  thumbnailInfo,
+} from './fixtures';
 
-const SECTION = {
-  label: 'Blog',
-  title: 'Learning in Public',
-  description: 'Writing on infrastructure, Kubernetes, and the road from English teaching to engineering.',
-  linkText: /view all articles/i,
-} as const;
-
-const blogSection = (page: Page): Locator => page.locator('main section#blog');
 const hero = (page: Page): Locator => page.locator('main section.hero');
-const cardLink = (scope: Page | Locator): Locator => scope.locator(`a[href="/blog/${SAMPLE_POST.id}"]`);
-/** Only rendered/visible links are matched by getByRole, so this is "the" reachable View-all link. */
-const viewAll = (page: Page): Locator => blogSection(page).getByRole('link', { name: SECTION.linkText });
+const blogSection = (page: Page): Locator => page.locator('main section#blog');
+const writingHeading = (page: Page): Locator =>
+  blogSection(page).getByRole('heading', { level: 2, name: 'Writing', exact: true });
 
-/** Convert any CSS color (oklch, color(), rgb...) to sRGB 0-255 + alpha via a canvas. */
-async function toRgba(page: Page, color: string) {
-  return page.evaluate((c) => {
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 1;
-    const ctx = cv.getContext('2d')!;
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = c;
-    ctx.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
-    return { r, g, b, a: a / 255 };
-  }, color);
-}
+const SOCIALS = [
+  { name: 'GitHub', href: 'https://github.com/alextio' },
+  { name: 'LinkedIn', href: 'https://linkedin.com/in/alextio' },
+] as const;
 
-const luminance = ({ r, g, b }: { r: number; g: number; b: number }) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const socialLink = (page: Page, name: string): Locator => hero(page).getByRole('link', { name, exact: true });
+const socialLabel = (page: Page, name: string): Locator => socialLink(page, name).getByText(name, { exact: true });
+const socialIcon = (page: Page, name: string): Locator => socialLink(page, name).locator('svg');
 
-/** Card styles that must match between the home page and /blog. */
-async function cardStyles(card: Locator) {
-  const imgWrapperRadius = await card.locator('img').evaluate((el) => {
-    let p = el.parentElement;
-    while (p && p.tagName !== 'A') {
-      const cs = getComputedStyle(p);
-      if (cs.overflow === 'hidden' || cs.overflowX === 'hidden' || cs.overflow === 'clip') {
-        return cs.borderTopLeftRadius;
-      }
-      p = p.parentElement;
-    }
-    return null;
+/** Horizontal scale of the label's ::after underline (from `transform` and/or the `scale` property). */
+const underlineScaleX = (loc: Locator) =>
+  loc.evaluate((el) => {
+    const cs = getComputedStyle(el, '::after');
+    if (cs.content === 'none' || cs.content === 'normal') return null;
+    let sx = 1;
+    if (cs.transform && cs.transform !== 'none') sx *= new DOMMatrixReadOnly(cs.transform).a;
+    if (cs.scale && cs.scale !== 'none') sx *= parseFloat(cs.scale.split(' ')[0]);
+    return Math.round(sx * 100) / 100;
   });
-  const title = await card.getByText(SAMPLE_POST.title, { exact: true }).evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { weight: cs.fontWeight, clamp: cs.webkitLineClamp || cs.getPropertyValue('line-clamp') };
-  });
-  return { imgWrapperRadius, titleWeight: title.weight, titleClamp: title.clamp };
-}
 
-/** Fingerprint of color/background of an element and all its descendants. */
-async function colorFingerprint(loc: Locator) {
-  return loc.evaluate((root) =>
-    [root, ...Array.from(root.querySelectorAll('*'))]
-      .map((el) => {
-        const cs = getComputedStyle(el);
-        return `${cs.color}|${cs.backgroundColor}|${cs.fill}`;
-      })
-      .join(';'),
-  );
-}
-
-test.describe('home page — blog section', () => {
+test.describe('home page — hero', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
+    await settle(page);
+  });
+
+  test('keeps the avatar, the "Hi, I\'m Alex." h1 with gradient "Alex", and the subtitle', async ({ page }) => {
+    const h = hero(page);
+    await expect(h.locator('img[src="/profile.jpg"]')).toHaveCount(1);
+    await expect(h.getByRole('heading', { level: 1 })).toHaveText("Hi, I'm Alex.");
+    await expect(h.locator('h1 .text-accent-gradient')).toHaveText('Alex');
+    await expect(h.getByText('Former English teacher. Aspiring Infra Engineer.', { exact: true })).toBeVisible();
+  });
+
+  test('has no ray lights background effect', async ({ page }) => {
+    await expect(page.locator('.ray-lights')).toHaveCount(0);
+    await expect(page.locator('.ray')).toHaveCount(0);
+  });
+
+  test('has no keycap social links', async ({ page }) => {
+    await expect(page.locator('.key, .key-position, .keyboard')).toHaveCount(0);
+  });
+
+  test('no longer mentions the Kubernetes cluster', async ({ page }) => {
+    await expect(page.locator('main')).not.toContainText(/kubernetes/i);
+  });
+
+  test('shows one "Say hi on GitHub or LinkedIn." paragraph: 14px, muted, weight 300', async ({ page }) => {
+    const p = hero(page).locator('p').filter({ hasText: /^\s*Say hi on/ });
+    await expect(p).toHaveCount(1);
+    await expect(p).toHaveText('Say hi on GitHub or LinkedIn.');
+    await expect(p).toBeVisible();
+    const s = await p.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { size: cs.fontSize, color: cs.color, weight: cs.fontWeight };
+    });
+    expect(s).toEqual({ size: '14px', color: COLORS.muted, weight: '300' });
+    // Both social links live inside this paragraph.
+    await expect(p.getByRole('link')).toHaveCount(2);
+  });
+
+  for (const { name, href } of SOCIALS) {
+    test(`${name} link: href, new tab with noopener noreferrer, exact accessible name`, async ({ page }) => {
+      const link = socialLink(page, name);
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link).toHaveAttribute('target', '_blank');
+      const rel = ((await link.getAttribute('rel')) ?? '').split(/\s+/);
+      expect(rel).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
+    });
+
+    test(`${name} link: inline-flex, gap 5px, weight 400, 13px aria-hidden icon before the label, no arrow`, async ({
+      page,
+    }) => {
+      const link = socialLink(page, name);
+      const s = await link.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { display: cs.display, gap: cs.columnGap, weight: cs.fontWeight };
+      });
+      expect(s).toEqual({ display: 'inline-flex', gap: '5px', weight: '400' });
+
+      const icon = socialIcon(page, name);
+      await expect(icon).toHaveCount(1);
+      await expect(icon).toHaveAttribute('aria-hidden', 'true');
+      const iconBox = (await icon.boundingBox())!;
+      expect(Math.round(iconBox.width)).toBe(13);
+      expect(Math.round(iconBox.height)).toBe(13);
+
+      const label = socialLabel(page, name);
+      expect(await label.evaluate((el) => el.tagName)).toBe('SPAN');
+      const labelBox = (await label.boundingBox())!;
+      expect(iconBox.x + iconBox.width).toBeLessThanOrEqual(labelBox.x + 1);
+
+      await expect(link).not.toContainText('↗');
+    });
+
+    test(`${name} link: icon and label are white at rest; label carries the gradient clipped to text`, async ({
+      page,
+    }) => {
+      await page.mouse.move(0, 0);
+      expect(await socialIcon(page, name).evaluate((el) => getComputedStyle(el).color)).toBe(COLORS.white);
+      const label = await socialLabel(page, name).evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          color: cs.color,
+          bg: cs.backgroundImage,
+          clip: cs.backgroundClip || cs.getPropertyValue('-webkit-background-clip'),
+          webkitClip: cs.getPropertyValue('-webkit-background-clip'),
+        };
+      });
+      expect(label.color).toBe(COLORS.white);
+      expect(label.bg).toContain('linear-gradient');
+      expect(label.bg).toContain(COLORS.sky500);
+      expect(label.bg).toContain('rgb(103, 232, 249)'); // #67e8f9
+      expect([label.clip, label.webkitClip]).toContain('text');
+      // Underline is drawn but collapsed at rest.
+      expect(await underlineScaleX(socialLabel(page, name))).toBe(0);
+    });
+
+    test(`${name} link hover: label goes transparent over the gradient, underline draws in, icon turns sky and rotates -8deg`, async ({
+      page,
+    }) => {
+      const label = socialLabel(page, name);
+      const icon = socialIcon(page, name);
+      await page.mouse.move(0, 0);
+      await socialLink(page, name).hover();
+
+      await expect.poll(async () => isTransparent(await label.evaluate((el) => getComputedStyle(el).color)), {
+        timeout: 3000,
+      }).toBe(true);
+      expect(await label.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
+      await expect.poll(() => underlineScaleX(label), { timeout: 3000 }).toBe(1);
+      await expect.poll(() => icon.evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(COLORS.sky500);
+      await expect.poll(async () => Math.round((await effectiveTransform(icon)).rotateDeg), { timeout: 3000 }).toBe(-8);
+    });
+
+    test(`${name} link :focus-visible: same treatment as hover`, async ({ page }) => {
+      const label = socialLabel(page, name);
+      await tabTo(page, socialLink(page, name));
+      await expect.poll(async () => isTransparent(await label.evaluate((el) => getComputedStyle(el).color)), {
+        timeout: 3000,
+      }).toBe(true);
+      await expect.poll(() => socialIcon(page, name).evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(
+        COLORS.sky500,
+      );
+    });
+
+    test(`${name} link transitions use the slow springy easing`, async ({ page }) => {
+      const labelEasing = await socialLabel(page, name).evaluate((el) => getComputedStyle(el).transitionTimingFunction);
+      const iconEasing = await socialIcon(page, name).evaluate((el) => getComputedStyle(el).transitionTimingFunction);
+      expect(labelEasing).toContain('cubic-bezier(0.23, 1, 0.32, 1)');
+      expect(iconEasing).toContain('cubic-bezier(0.23, 1, 0.32, 1)');
+      expect(await maxTransitionSeconds(socialIcon(page, name))).toBeGreaterThanOrEqual(0.5);
+    });
+  }
+
+  test('reduced motion: social icon does not rotate on hover and transitions are effectively instant', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const icon = socialIcon(page, 'GitHub');
+    expect(await maxTransitionSeconds(icon)).toBeLessThanOrEqual(0.05);
+    expect(await maxTransitionSeconds(socialLabel(page, 'GitHub'))).toBeLessThanOrEqual(0.05);
+    await page.mouse.move(0, 0);
+    await socialLink(page, 'GitHub').hover();
+    await expect.poll(() => icon.evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(COLORS.sky500);
+    expect(Math.round((await effectiveTransform(icon)).rotateDeg)).toBe(0);
+  });
+});
+
+test.describe('home page — writing section', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    await settle(page);
   });
 
   test('section#blog is visible and comes after the hero', async ({ page }) => {
@@ -73,183 +203,283 @@ test.describe('home page — blog section', () => {
     await expect(section).toHaveCount(1);
     await section.scrollIntoViewIfNeeded();
     await expect(section).toBeVisible();
-
-    const follows = await page.evaluate(() => {
-      const h = document.querySelector('main section.hero');
-      const b = document.querySelector('main section#blog');
-      return !!h && !!b && !!(h.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    });
-    expect(follows).toBe(true);
-
     const heroBox = (await hero(page).boundingBox())!;
     const sectionBox = (await section.boundingBox())!;
     expect(sectionBox.y).toBeGreaterThanOrEqual(heroBox.y + heroBox.height - 1);
   });
 
-  test('section uses the fade-in-up entrance animation', async ({ page }) => {
-    const name = await blogSection(page).evaluate((el) => getComputedStyle(el).animationName);
-    expect(name.split(',').map((s) => s.trim())).toContain('fade-in-up');
+  test('section label: h2 "Writing" with an aria-hidden "01" index before it', async ({ page }) => {
+    const h2 = writingHeading(page);
+    await expect(h2).toHaveCount(1);
+    const info = await sectionLabelInfo(h2);
+    expect(info).not.toBeNull();
+    expect(info!.indexText).toBe('01');
+    expect(info!.indexLeftOfHeading).toBe(true);
+    // The accessible heading is exactly "Writing"; the index is hidden from AT.
+    await expect(blogSection(page).getByRole('heading', { name: /01/ })).toHaveCount(0);
   });
 
-  test('pill label: h2 "Blog", fully rounded, sky-tinted translucent background, with an svg icon', async ({
+  test('section label styles: DM Mono 11px uppercase, .14em tracking, subtle text, primary-soft index, gradient rule', async ({
     page,
   }) => {
-    const h2 = blogSection(page).getByRole('heading', { level: 2, name: SECTION.label, exact: true });
-    await expect(h2).toHaveCount(1);
-    await expect(h2).toHaveText(SECTION.label);
+    const info = (await sectionLabelInfo(writingHeading(page)))!;
+    expect(info).not.toBeNull();
+    expect(info.heading.fontFamily).toMatch(/DM Mono/i);
+    expect(info.heading.fontSize).toBe('11px');
+    expect(info.heading.textTransform).toBe('uppercase');
+    expect(parseFloat(info.heading.letterSpacing)).toBeCloseTo(11 * 0.14, 1);
+    expect(info.heading.color).toBe(COLORS.subtle);
+    expect(info.indexColor).toBe(COLORS.primarySoft);
 
-    // The pill is the h2 itself or its nearest ancestor with a non-transparent background.
-    const pillInfo = await h2.evaluate((el) => {
-      const isClear = (c: string) =>
-        c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c) || /\/\s*0\)$/.test(c);
-      let n: HTMLElement | null = el as HTMLElement;
+    expect(info.rule).not.toBeNull();
+    expect(info.rule!.height).toBe(1);
+    expect(info.rule!.bg).toContain('linear-gradient');
+    expect(info.rule!.bg).toContain('rgb(39, 39, 42)'); // #27272a
+    expect(info.rule!.flexGrow).toBe('1');
+    // The rule fills the rest of the row.
+    expect(info.rule!.width).toBeGreaterThan(info.wrapperWidth / 2);
+  });
+
+  test('header row is a flex row, items centered, 20px gap, with the entrance animation', async ({ page }) => {
+    const header = await writingHeading(page).evaluate((h) => {
+      const ul = h.closest('section')!.querySelector('ul');
+      let n = h.parentElement;
       while (n && n.tagName !== 'SECTION') {
         const cs = getComputedStyle(n);
-        if (!isClear(cs.backgroundColor)) {
-          const r = n.getBoundingClientRect();
-          return {
-            found: true,
-            bg: cs.backgroundColor,
-            color: getComputedStyle(el).color,
-            radius: parseFloat(cs.borderTopLeftRadius),
-            height: r.height,
-            hasSvg: !!n.querySelector('svg'),
-          };
+        if (!n.contains(ul) && cs.display === 'flex' && cs.alignItems === 'center' && cs.columnGap === '20px') {
+          return { found: true, enter: n.classList.contains('enter') || !!n.closest('.enter:not(section)') };
         }
         n = n.parentElement;
       }
-      return { found: false, bg: '', color: '', radius: 0, height: 0, hasSvg: false };
+      return { found: false, enter: false };
     });
-    expect(pillInfo.found).toBe(true);
-    expect(isTransparent(pillInfo.bg)).toBe(false);
-    // fully rounded: radius at least half the pill height
-    expect(pillInfo.radius).toBeGreaterThanOrEqual(pillInfo.height / 2 - 1);
-    expect(pillInfo.hasSvg).toBe(true);
-
-    // Translucent dark sky-blue background
-    const bg = await toRgba(page, pillInfo.bg);
-    expect(bg.a).toBeGreaterThan(0);
-    expect(bg.a).toBeLessThan(1);
-    expect(bg.b).toBeGreaterThan(bg.r);
-    expect(bg.b).toBeGreaterThanOrEqual(bg.g);
-    expect(luminance(bg)).toBeLessThan(100);
-
-    // Light sky-blue text
-    const fg = await toRgba(page, pillInfo.color);
-    expect(fg.b).toBeGreaterThan(fg.r);
-    expect(fg.b).toBeGreaterThan(fg.g);
-    expect(luminance(fg)).toBeGreaterThan(150);
+    expect(header).toEqual({ found: true, enter: true });
   });
 
-  test('h3 title and muted description', async ({ page }) => {
+  test('old section header is gone: no "Learning in public" title, no pill, no "Blog" h2, no h3 title', async ({ page }) => {
     const section = blogSection(page);
-    const h3 = section.getByRole('heading', { level: 3, name: SECTION.title, exact: true });
-    await expect(h3).toHaveCount(1);
+    await expect(page.locator('main')).not.toContainText(/learning in public/i);
+    await expect(section.getByRole('heading', { name: 'Blog', exact: true })).toHaveCount(0);
+    await expect(section.getByRole('heading', { level: 3, name: /learning/i })).toHaveCount(0);
 
-    const titleStyle = await h3.evaluate((el) => {
+    // No sky pill: neither the heading nor any wrapper up to the section has a background.
+    const backgrounds = await writingHeading(page).evaluate((el) => {
+      const out: string[] = [];
+      for (let n: Element | null = el; n && n.tagName !== 'SECTION'; n = n.parentElement) {
+        out.push(getComputedStyle(n).backgroundColor);
+      }
+      return out;
+    });
+    expect(backgrounds.every(isTransparent)).toBe(true);
+  });
+
+  test('no "View all articles" or "Read more" anywhere on the page', async ({ page }) => {
+    await expect(page.locator('main')).not.toContainText(/view all articles/i);
+    await expect(page.locator('main')).not.toContainText(/read more/i);
+  });
+
+  test('"See all" is absent with only one post (it shows only with more than 3)', async ({ page }) => {
+    const section = blogSection(page);
+    await expect(section.getByRole('link', { name: /see all/i })).toHaveCount(0);
+    await expect(section).not.toContainText(/see all/i);
+    await expect(section.locator('a[href="/blog"], a[href="/blog/"]')).toHaveCount(0);
+  });
+
+  test('the list renders one row per post, each <li> holding exactly one link to /blog/<id>', async ({ page }) => {
+    const items = blogSection(page).locator('ul:not(a ul) > li');
+    await expect(items).toHaveCount(1);
+    await expect(items.first().locator('a')).toHaveCount(1);
+    await expect(items.first().locator('a')).toHaveAttribute('href', `/blog/${SAMPLE_POST.id}`);
+    // No nested links inside the row link.
+    await expect(rowLink(blogSection(page)).locator('a')).toHaveCount(0);
+  });
+
+  test('the list has the entrance animation', async ({ page }) => {
+    const enter = await blogSection(page)
+      .locator('ul:not(a ul)')
+      .evaluate((ul) => ul.classList.contains('enter') || !!ul.closest('.enter:not(section)'));
+    expect(enter).toBe(true);
+  });
+
+  test('row link is a centered flex row with 24px gap and 22px vertical padding', async ({ page }) => {
+    const s = await rowLink(blogSection(page)).evaluate((el) => {
       const cs = getComputedStyle(el);
-      return { weight: parseInt(cs.fontWeight, 10), size: parseFloat(cs.fontSize), color: cs.color };
+      return {
+        display: cs.display,
+        align: cs.alignItems,
+        gap: cs.columnGap,
+        pt: cs.paddingTop,
+        pb: cs.paddingBottom,
+      };
     });
-    expect(titleStyle.weight).toBeGreaterThanOrEqual(600);
-    expect(titleStyle.size).toBeGreaterThanOrEqual(28);
-
-    const desc = section.getByText(SECTION.description, { exact: true });
-    await expect(desc).toHaveCount(1);
-    expect(await desc.evaluate((el) => el.tagName)).toBe('P');
-    const descColor = await desc.evaluate((el) => getComputedStyle(el).color);
-
-    const t = await toRgba(page, titleStyle.color);
-    const d = await toRgba(page, descColor);
-    expect(luminance(d)).toBeLessThan(luminance(t));
-
-    // Header order: pill, then title, then description
-    const pillBox = (await section.getByRole('heading', { level: 2, name: SECTION.label, exact: true }).boundingBox())!;
-    const titleBox = (await h3.boundingBox())!;
-    const descBox = (await desc.boundingBox())!;
-    expect(pillBox.y).toBeLessThan(titleBox.y);
-    expect(titleBox.y).toBeLessThan(descBox.y);
+    expect(s).toEqual({ display: 'flex', align: 'center', gap: '24px', pt: '22px', pb: '22px' });
   });
 
-  test('"View all articles" is a single reachable link to /blog, styled as a rounded pill with arrows', async ({
-    page,
-  }) => {
-    const link = viewAll(page);
-    await expect(link).toHaveCount(1);
-    await expect(link).toHaveAttribute('href', /^\/blog\/?$/);
-    await expect(link).toBeVisible();
-
-    const info = await link.evaluate((root) => {
-      const r = root.getBoundingClientRect();
-      const els = [root, ...Array.from(root.querySelectorAll('*'))] as HTMLElement[];
-      const rounded = els.some((el) => {
-        const b = el.getBoundingClientRect();
-        if (b.width < r.width * 0.8 || b.height < r.height * 0.6) return false;
-        return parseFloat(getComputedStyle(el).borderTopLeftRadius) >= b.height / 2 - 1;
-      });
-      return { rounded, svgs: root.querySelectorAll('svg').length };
-    });
-    expect(info.rounded).toBe(true);
-    expect(info.svgs).toBeGreaterThanOrEqual(1);
+  test('row contains image, date, title and description, but no tags and no "Read more"', async ({ page }) => {
+    const row = rowLink(blogSection(page));
+    await expect(row.locator('img')).toHaveCount(1);
+    await expect(row.locator('time')).toHaveCount(1);
+    await expect(row.getByText(SAMPLE_POST.title, { exact: true })).toBeVisible();
+    await expect(row.getByText(SAMPLE_POST.description, { exact: true })).toBeVisible();
+    for (const tag of SAMPLE_POST.tags) await expect(row.getByText(tag, { exact: true })).toHaveCount(0);
+    await expect(row).not.toContainText(/read more/i);
   });
 
-  test('desktop (1280px): "View all articles" sits to the right of the header, in the same row', async ({ page }) => {
-    const section = blogSection(page);
-    const link = viewAll(page);
-    await expect(link).toBeVisible();
-
-    const linkBox = (await link.boundingBox())!;
-    const pillBox = (await section.getByRole('heading', { level: 2, name: SECTION.label, exact: true }).boundingBox())!;
-    const titleBox = (await section.getByRole('heading', { level: 3, name: SECTION.title, exact: true }).boundingBox())!;
-    const descBox = (await section.getByText(SECTION.description, { exact: true }).boundingBox())!;
-    const cardBox = (await cardLink(section).boundingBox())!;
-
-    // to the right of the header text
-    expect(linkBox.x).toBeGreaterThan(Math.max(titleBox.x + titleBox.width, descBox.x + descBox.width) - 1);
-    // vertically within the header block (same row), and above the card list
-    const center = linkBox.y + linkBox.height / 2;
-    expect(center).toBeGreaterThan(pillBox.y);
-    expect(center).toBeLessThan(descBox.y + descBox.height);
-    expect(linkBox.y + linkBox.height).toBeLessThanOrEqual(cardBox.y + 1);
+  test('thumbnail sits to the LEFT of the text', async ({ page }) => {
+    const row = rowLink(blogSection(page));
+    const thumb = await thumbnailInfo(row);
+    expect(thumb.found).toBe(true);
+    const titleBox = (await row.getByText(SAMPLE_POST.title, { exact: true }).boundingBox())!;
+    const metaBox = (await row.locator('time').boundingBox())!;
+    expect(thumb.x + thumb.width).toBeLessThanOrEqual(titleBox.x + 1);
+    expect(thumb.x + thumb.width).toBeLessThanOrEqual(metaBox.x + 1);
   });
 
-  test('mobile (375px): "View all articles" is visible and below the last card', async ({ page }) => {
+  test('thumbnail box: 132px wide, 3:2, 8px radius, inset ring, #111114 background', async ({ page }) => {
+    const t = await thumbnailInfo(rowLink(blogSection(page)));
+    expect(t.found).toBe(true);
+    expect(t.width).toBeCloseTo(132, 0);
+    expect(t.height).toBeCloseTo((132 * 2) / 3, 0);
+    expect(t.radius).toBe('8px');
+    expect(t.boxShadow).toContain('inset');
+    expect(t.boxShadow).toMatch(/rgba\(255, 255, 255, 0\.06\)/);
+    expect(t.bg).toBe(COLORS.thumbBg);
+  });
+
+  test('thumbnail is 92px wide (still 3:2) below 480px', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/');
-    const section = blogSection(page);
-    const link = viewAll(page);
-    await expect(link).toHaveCount(1);
-    await link.scrollIntoViewIfNeeded();
-    await expect(link).toBeVisible();
-
-    const linkBox = (await link.boundingBox())!;
-    const cards = section.locator('a[href^="/blog/"]').filter({ hasText: /read more/i });
-    const n = await cards.count();
-    expect(n).toBeGreaterThan(0);
-    const lastCard = (await cards.nth(n - 1).boundingBox())!;
-    expect(linkBox.y).toBeGreaterThanOrEqual(lastCard.y + lastCard.height - 1);
-    // fits within the viewport width
-    expect(linkBox.x).toBeGreaterThanOrEqual(0);
-    expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(375);
+    const row = rowLink(blogSection(page));
+    const t = await thumbnailInfo(row);
+    expect(t.width).toBeCloseTo(92, 0);
+    expect(t.height).toBeCloseTo((92 * 2) / 3, 0);
+    // still left of the text on mobile
+    const titleBox = (await row.getByText(SAMPLE_POST.title, { exact: true }).boundingBox())!;
+    expect(t.x + t.width).toBeLessThanOrEqual(titleBox.x + 1);
   });
 
-  test('"View all articles" hover changes the background or text color', async ({ page }) => {
-    const link = viewAll(page);
-    await link.scrollIntoViewIfNeeded();
+  test('thumbnail image: empty alt, lazy, async decode, object-cover, slightly desaturated', async ({ page }) => {
+    const img = rowLink(blogSection(page)).locator('img');
+    await expect(img).toHaveAttribute('src', SAMPLE_POST.heroImage);
+    await expect(img).toHaveAttribute('alt', '');
+    await expect(img).toHaveAttribute('loading', 'lazy');
+    await expect(img).toHaveAttribute('decoding', 'async');
+    const s = await img.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { fit: cs.objectFit, filter: cs.filter };
+    });
+    expect(s.fit).toBe('cover');
+    expect(s.filter).toBe('saturate(0.85)');
+  });
+
+  test('row hover: thumbnail scales to 1.06 and saturates to 1', async ({ page }) => {
+    const row = rowLink(blogSection(page));
+    const img = row.locator('img');
     await page.mouse.move(0, 0);
-    const before = await colorFingerprint(link);
-    await link.hover();
-    await expect.poll(() => colorFingerprint(link), { timeout: 3000 }).not.toBe(before);
+    await row.hover();
+    await expect.poll(async () => (await effectiveTransform(img)).scale, { timeout: 3000 }).toBeCloseTo(1.06, 2);
+    await expect.poll(() => img.evaluate((el) => getComputedStyle(el).filter), { timeout: 3000 }).toBe('saturate(1)');
   });
 
-  test('renders exactly one hello-world card with title, both tags and "Read more"', async ({ page }) => {
-    const section = blogSection(page);
-    const card = cardLink(section);
-    await expect(card).toHaveCount(1);
-    await expect(card.getByText(SAMPLE_POST.title, { exact: true })).toBeVisible();
-    for (const tag of SAMPLE_POST.tags) {
-      await expect(card.getByText(tag, { exact: true })).toBeVisible();
-    }
-    await expect(card.getByText(/read more/i)).toBeVisible();
+  test('meta line: DM Mono 12px subtle, "<date> · 1 min read" with an ISO datetime', async ({ page }) => {
+    const row = rowLink(blogSection(page));
+    const time = row.locator('time');
+    await expect(time).toHaveAttribute('datetime', /^2026-01-15T00:00:00(\.000)?Z$/);
+    await expect(time).toHaveText(SAMPLE_POST.dateRegex);
+    const meta = time.locator('xpath=..');
+    await expect(meta).toHaveText(
+      new RegExp(`^\\s*${SAMPLE_POST.dateRegex.source}\\s*·\\s*${SAMPLE_POST.readingMinutes} min read\\s*$`),
+    );
+    const s = await meta.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { font: cs.fontFamily, size: cs.fontSize, color: cs.color };
+    });
+    expect(s.font).toMatch(/DM Mono/i);
+    expect(s.size).toBe('12px');
+    expect(s.color).toBe(COLORS.subtle);
+  });
+
+  test('order inside the text column: meta, then title, then description', async ({ page }) => {
+    const row = rowLink(blogSection(page));
+    const meta = (await row.locator('time').boundingBox())!;
+    const title = (await row.getByText(SAMPLE_POST.title, { exact: true }).boundingBox())!;
+    const desc = (await row.getByText(SAMPLE_POST.description, { exact: true }).boundingBox())!;
+    expect(meta.y).toBeLessThan(title.y);
+    expect(title.y).toBeLessThan(desc.y);
+  });
+
+  test('title: Fustat 600 19px/1.3, -0.01em, white, clamped to 2 lines', async ({ page }) => {
+    const s = await rowLink(blogSection(page))
+      .getByText(SAMPLE_POST.title, { exact: true })
+      .evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          font: cs.fontFamily,
+          weight: cs.fontWeight,
+          size: cs.fontSize,
+          lh: parseFloat(cs.lineHeight),
+          ls: parseFloat(cs.letterSpacing),
+          color: cs.color,
+          clamp: cs.webkitLineClamp || cs.getPropertyValue('line-clamp'),
+        };
+      });
+    expect(s.font).toMatch(/Fustat/i);
+    expect(s.weight).toBe('600');
+    expect(s.size).toBe('19px');
+    expect(s.lh).toBeCloseTo(24.7, 1);
+    expect(s.ls).toBeCloseTo(-0.19, 1);
+    expect(s.color).toBe(COLORS.white);
+    expect(s.clamp).toBe('2');
+  });
+
+  test('description: 14px, weight 300, 1.6 line-height, muted, clamped to 2 lines', async ({ page }) => {
+    const s = await rowLink(blogSection(page))
+      .getByText(SAMPLE_POST.description, { exact: true })
+      .evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          size: cs.fontSize,
+          weight: cs.fontWeight,
+          lh: parseFloat(cs.lineHeight),
+          color: cs.color,
+          clamp: cs.webkitLineClamp || cs.getPropertyValue('line-clamp'),
+        };
+      });
+    expect(s.size).toBe('14px');
+    expect(s.weight).toBe('300');
+    expect(s.lh).toBeCloseTo(22.4, 1);
+    expect(s.color).toBe(COLORS.muted);
+    expect(s.clamp).toBe('2');
+  });
+
+  test('row hover: title turns primary-soft; title and description shift 6px right', async ({ page }) => {
+    const row = rowLink(blogSection(page));
+    const title = row.getByText(SAMPLE_POST.title, { exact: true });
+    const desc = row.getByText(SAMPLE_POST.description, { exact: true });
+    await page.mouse.move(0, 0);
+    const before = { title: (await effectiveTransform(title)).tx, desc: (await effectiveTransform(desc)).tx };
+    await row.hover();
+    await expect.poll(() => title.evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(COLORS.primarySoft);
+    await expect.poll(async () => (await effectiveTransform(title)).tx - before.title, { timeout: 3000 }).toBeCloseTo(6, 0);
+    await expect.poll(async () => (await effectiveTransform(desc)).tx - before.desc, { timeout: 3000 }).toBeCloseTo(6, 0);
+  });
+
+  test('row :focus-visible: title turns primary-soft', async ({ page }) => {
+    const row = rowLink(blogSection(page));
+    const title = row.getByText(SAMPLE_POST.title, { exact: true });
+    await tabTo(page, row);
+    await expect.poll(() => title.evaluate((el) => getComputedStyle(el).color), { timeout: 3000 }).toBe(COLORS.primarySoft);
+  });
+
+  test('list is a single column with 1px divider borders only between items', async ({ page }) => {
+    const info = await listDividerInfo(blogSection(page).locator('ul:not(a ul)').first());
+    expect(info.fullWidth).toBe(true);
+    expect(info.stacked).toBe(true);
+    expect(info.ulBorderTop).toBe(0);
+    expect(info.ulBorderBottom).toBe(0);
+    expect(info.firstTop).toBeNull();
+    expect(info.lastBottom).toBeNull();
+    for (const b of info.between) expect(b).toEqual({ width: 1, color: COLORS.divider });
   });
 
   test('posts are listed newest first', async ({ page }) => {
@@ -260,21 +490,17 @@ test.describe('home page — blog section', () => {
     expect(times).toEqual([...times].sort((a, b) => b - a));
   });
 
-  test('clicking the card navigates to the post', async ({ page }) => {
-    await cardLink(blogSection(page)).click();
+  test('clicking the row navigates to the post', async ({ page }) => {
+    await rowLink(blogSection(page)).click();
     await expect(page).toHaveURL(new RegExp(`/blog/${SAMPLE_POST.id}/?$`));
   });
 
-  test('card styles match the /blog card (image wrapper radius, title weight, line clamp)', async ({ page }) => {
-    const home = await cardStyles(cardLink(blogSection(page)));
+  test('row styles match the /blog rows', async ({ page }) => {
+    const home = await rowStyles(rowLink(blogSection(page)));
     await page.goto('/blog');
-    const blog = await cardStyles(cardLink(page.locator('main')));
-    expect(blog.imgWrapperRadius).not.toBeNull();
+    await settle(page);
+    const blog = await rowStyles(rowLink(page.locator('main')));
+    expect(home.thumb.width).toBeGreaterThan(0);
     expect(home).toEqual(blog);
-  });
-
-  test('no reading time is shown in the section', async ({ page }) => {
-    await expect(blogSection(page)).toHaveCount(1);
-    await expect(blogSection(page)).not.toContainText(/min(ute)?s? read/i);
   });
 });
