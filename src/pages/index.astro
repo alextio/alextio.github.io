@@ -26,16 +26,18 @@ const posts = await getCollection('blog');
           class="enter size-28 rounded-full border border-white/10 object-cover"
         />
 
-        <h1 class="enter text-[clamp(2rem,7vw,3rem)] leading-[1.05] font-medium tracking-tight" style="--enter-delay:.2s">
-          Hi, I'm <span class="text-accent-gradient">Alex</span>.
+        <h1 class="text-[clamp(2rem,7vw,3rem)] leading-[1.05] font-medium tracking-tight">
+          <span class="enter inline-block" style="--enter-delay:.2s">Hi,</span>
+          <span class="enter inline-block" style="--enter-delay:.3s">I'm <span class="text-accent-gradient">Alex</span>.</span>
         </h1>
 
         <div class="space-y-3.5">
-          <p class="enter text-sm leading-relaxed tracking-wide text-hero-muted sm:text-base" style="--enter-delay:.4s">
-            Former English teacher. Aspiring Infra Engineer.
+          <p class="text-sm leading-relaxed tracking-wide text-hero-muted sm:text-base">
+            <span class="enter inline-block" style="--enter-delay:.45s">Former English teacher.</span>
+            <span class="enter inline-block" style="--enter-delay:.55s">Aspiring Infra Engineer.</span>
           </p>
-          <p class="enter text-sm font-light text-muted-foreground" style="--enter-delay:.55s">
-            Say hi on <a href={github.href} target="_blank" rel="noopener noreferrer" class="social-link enter" style="--enter-delay:.7s"><svg class="social-link__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={github.path} /></svg><span class="social-link__label">{github.name}</span></a> or <a href={linkedin.href} target="_blank" rel="noopener noreferrer" class="social-link enter" style="--enter-delay:.8s"><svg class="social-link__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedin.path} /></svg><span class="social-link__label">{linkedin.name}</span></a>.
+          <p class="enter text-sm font-light text-muted-foreground" style="--enter-delay:.7s">
+            Say hi on <a href={github.href} target="_blank" rel="noopener noreferrer" class="social-link enter" style="--enter-delay:.85s"><svg class="social-link__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={github.path} /></svg><span class="social-link__label">{github.name}</span></a> or <a href={linkedin.href} target="_blank" rel="noopener noreferrer" class="social-link enter" style="--enter-delay:.95s"><svg class="social-link__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={linkedin.path} /></svg><span class="social-link__label">{linkedin.name}</span></a>.
           </p>
         </div>
       </div>

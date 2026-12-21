@@ -11,7 +11,7 @@ Choreography behind the `motion` tokens in `DESIGN.md`.
 
 ## Stagger
 
-- Hero entrance: avatar at 0s, `h1` at 0.2s, the subtitle line at 0.4s, the "Say hi" line at 0.55s, then the GitHub and LinkedIn links at 0.7s and 0.8s.
+- Hero entrance staggers phrase by phrase: avatar 0s, "Hi," 0.2s, "I'm Alex." 0.3s, "Former English teacher." 0.45s, "Aspiring Infra Engineer." 0.55s, the "Say hi" line 0.7s, then the GitHub and LinkedIn links at 0.85s and 0.95s. Phrases are `inline-block` spans so they can translate.
 - On `/blog`, the label enters first and the list 0.15s later.
 - The home writing section has no page-load entrance; it reveals on
   scroll (below).
