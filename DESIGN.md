@@ -448,6 +448,10 @@ Details: `@docs/design/effects.md`.
 - Things enter by fading up from blurred to sharp (`motion.enter`) and
   leave by blurring out (`motion.exit`). On `/blog` the label enters on
   page load and the list 0.15s later.
+- **Hero entrance:** phrase by phrase, each an `inline-block` span with
+  its own delay: "Hi," → "I'm Alex." → each subtitle sentence → the
+  "Say hi" line → GitHub → LinkedIn, finishing by about 1s
+  (`@docs/design/motion.md#stagger`).
 - **Scroll reveal (home writing):** the header row and then each row
   (80ms apart) fade up (`motion.scroll-reveal`) the first time the section
   scrolls into view, once per page load; if it's already in view on load,
