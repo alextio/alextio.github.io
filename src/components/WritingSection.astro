@@ -1,0 +1,82 @@
+---
+/**
+ * Home "Writing" section: the newest `limit` posts as BlogCard rows, under a
+ * "01 / Writing" label with a "See all" link to /blog when more posts exist.
+ * Data comes only from `posts`, so tests can render it with fake entries.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { recentPosts } from '../lib/recentPosts';
+import BlogCard from './BlogCard.astro';
+import SectionLabel from './SectionLabel.astro';
+
+interface Props {
+  /** Blog entries in any order. */
+  posts: CollectionEntry<'blog'>[];
+  /** How many rows to show; "See all" appears when there are more. */
+  limit?: number;
+  class?: string;
+}
+
+const { posts: allPosts, limit = 3, class: className } = Astro.props;
+const { posts, hasMore } = recentPosts(allPosts, limit);
+---
+
+<section id="blog" class:list={['scroll-mt-16 pt-24 pb-40 sm:pt-40', className]}>
+  <div class="enter flex items-center gap-5" style="--enter-delay:.3s">
+    <SectionLabel index="01" label="Writing" class="flex-1" />
+    {
+      hasMore && (
+        <a href="/blog" class="see-all">
+          <span>See all</span>
+          <span class="see-all__line" aria-hidden="true" />
+          <span class="text-primary" aria-hidden="true">→</span>
+        </a>
+      )
+    }
+  </div>
+
+  <ul class="enter mt-5 divide-y divide-divider" style="--enter-delay:.4s">
+    {posts.map((post) => (
+      <li>
+        <BlogCard post={post} headingAs="h3" />
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  /* "See all" stretch link: the line grows and turns sky on hover. */
+  .see-all {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--color-muted-foreground);
+    transition: color 700ms var(--ease-springy), gap 700ms var(--ease-springy);
+  }
+
+  .see-all__line {
+    width: 18px;
+    height: 1px;
+    background: var(--color-text-subtle);
+    transition: width 700ms var(--ease-springy), background-color 700ms var(--ease-springy);
+  }
+
+  .see-all:is(:hover, :focus-visible) {
+    color: var(--color-foreground);
+    gap: 14px;
+  }
+
+  .see-all:is(:hover, :focus-visible) .see-all__line {
+    width: 42px;
+    background: var(--color-primary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .see-all,
+    .see-all__line {
+      transition-duration: 0.01ms;
+    }
+  }
+</style>
