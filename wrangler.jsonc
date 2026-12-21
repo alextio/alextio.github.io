@@ -1,0 +1,14 @@
+// Cloudflare Worker used ONLY for per-PR preview URLs (see .github/workflows/preview.yml).
+// Production stays on GitHub Pages (alextio.com); no routes or custom domains are attached here.
+{
+  "name": "alextio-site",
+  "compatibility_date": "2026-12-21",
+  // Serve the static Astro build as-is.
+  "assets": {
+    "directory": "./dist"
+  },
+  "workers_dev": true,
+  "preview_urls": true,
+  // Required for `wrangler preview`, even when empty.
+  "previews": {}
+}
