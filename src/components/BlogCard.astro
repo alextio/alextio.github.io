@@ -1,81 +1,83 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { formatDate } from '../lib/formatDate';
-import TagList from './TagList.astro';
+import { readingTime } from '../lib/readingTime';
 
 interface Props {
   post: CollectionEntry<'blog'>;
+  /** Heading tag for the post title; use `h3` when the list sits under an `h2`. */
+  headingAs?: 'h2' | 'h3';
 }
 
-const { post } = Astro.props;
-const { title, description, pubDate, heroImage, tags = [] } = post.data;
+const { post, headingAs: Title = 'h2' } = Astro.props;
+const { title, description, pubDate, heroImage } = post.data;
+const minutes = readingTime(post.body);
 ---
 
-<a
-  href={`/blog/${post.id}`}
-  class="group flex gap-8 border-t border-zinc-900 py-10 max-md:flex-col"
->
-  {
-    heroImage && (
-      <div class="shrink-0 overflow-clip rounded-lg md:w-54 md:self-start">
-        <img
-          src={heroImage}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          class="aspect-[2] w-full object-cover transition-transform duration-800 ease-[ease] group-hover:scale-105 md:aspect-[1.5]"
-        />
-      </div>
-    )
-  }
+<a href={`/blog/${post.id}`} class="post-row flex items-center gap-6 py-[22px]">
+  <div
+    class="aspect-[3/2] w-[132px] shrink-0 overflow-hidden rounded-lg bg-[#111114] [box-shadow:inset_0_0_0_1px_rgb(255_255_255/.06)] max-xs:w-[92px]"
+  >{heroImage && <img src={heroImage} alt="" loading="lazy" decoding="async" class="post-row__img size-full object-cover" />}</div>
 
-  <div class="flex min-w-0 flex-1 flex-col justify-between">
-    <div>
-      <time datetime={pubDate.toISOString()} class="text-sm text-text-subtle">{formatDate(pubDate)}</time>
-      <h2 class="font-display mt-2 line-clamp-2 text-lg leading-[1.4] font-semibold text-white">
-        {title}
-      </h2>
-      {description && <p class="mt-2 line-clamp-2 text-muted-foreground max-sm:text-sm">{description}</p>}
-    </div>
-
-    <div class="mt-5 flex items-center justify-between gap-4">
-      <span class="read-more inline-flex items-center gap-1 text-sm text-primary">
-        <span class="read-more__label">Read more</span>
-        <svg
-          class="inline-block size-4 transition-transform duration-300 group-hover:translate-x-1"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"></path>
-        </svg>
-      </span>
-      <TagList tags={tags} class="justify-end" />
-    </div>
+  <div class="min-w-0 flex-1">
+    <p class="font-mono text-xs tracking-[-.01em] text-text-subtle">
+      <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time> · {minutes} min read
+    </p>
+    <Title
+      class="post-row__title font-secondary mt-1.5 line-clamp-2 text-[19px] leading-[1.3] font-semibold tracking-[-0.01em] text-white"
+    >
+      {title}
+    </Title>
+    {
+      description && (
+        <p class="post-row__desc mt-1 line-clamp-2 text-sm leading-[1.6] font-light text-muted-foreground">{description}</p>
+      )
+    }
   </div>
 </a>
 
 <style>
-  /* Dotted underline that draws in on card hover (docs/design/components.md#read-more-link). */
-  .read-more__label {
-    position: relative;
+  /* Post row hover (docs/design/components.md#post-row). */
+  .post-row__img {
+    filter: saturate(0.85);
+    transition: scale 800ms ease, filter 600ms ease;
   }
 
-  .read-more__label::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -5px;
-    width: 0;
-    height: 1.25px;
-    background-image: linear-gradient(90deg, var(--dot-color, rgb(255 255 255 / 0.75)) 2px, transparent 2px);
-    background-size: 3px 100%;
-    transition: width 300ms ease-in-out;
+  .post-row__title {
+    transition: color 300ms ease, translate 700ms var(--ease-springy);
   }
 
-  .group:is(:hover, :focus-visible) .read-more__label::after {
-    width: 100%;
+  .post-row__desc {
+    transition: translate 700ms var(--ease-springy) 30ms;
+  }
+
+  .post-row:is(:hover, :focus-visible) .post-row__img {
+    scale: 1.06;
+    filter: saturate(1);
+  }
+
+  .post-row:is(:hover, :focus-visible) .post-row__title {
+    color: var(--color-primary-soft);
+  }
+
+  .post-row:is(:hover, :focus-visible) :is(.post-row__title, .post-row__desc) {
+    translate: 6px 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .post-row__img,
+    .post-row__title,
+    .post-row__desc {
+      transition-duration: 0.01ms;
+      transition-delay: 0s;
+    }
+
+    .post-row:is(:hover, :focus-visible) .post-row__img {
+      scale: none;
+    }
+
+    .post-row:is(:hover, :focus-visible) :is(.post-row__title, .post-row__desc) {
+      translate: none;
+    }
   }
 </style>
