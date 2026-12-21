@@ -2,10 +2,10 @@
 import { getCollection } from 'astro:content';
 import BlogCard from '../../components/BlogCard.astro';
 import Layout from '../../layouts/Layout.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
+import SectionLabel from '../../components/SectionLabel.astro';
+import { newestFirst } from '../../lib/recentPosts';
 
-const posts = await getCollection('blog');
-posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const posts = newestFirst(await getCollection('blog'));
 ---
 
 <Layout title="Blog — Alex Tio" description="Writing on AI, biomedical research, and the road from English teaching to engineering.">
@@ -17,18 +17,9 @@ posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
       Back
     </a>
 
-    <SectionHeader
-      as="page"
-      label="Blog"
-      title="Learning in public"
-      description="Writings about my workflows, experiments, and lessons learned"
-    >
-      <svg slot="icon" class="size-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" />
-      </svg>
-    </SectionHeader>
+    <SectionLabel as="h1" index="01" label="Writing" class="enter" />
 
-    <ul class="enter mt-12 border-b border-zinc-900" style="--enter-delay:.3s">
+    <ul class="enter mt-5 divide-y divide-divider" style="--enter-delay:.15s">
       {posts.map((post) => (
         <li>
           <BlogCard post={post} />

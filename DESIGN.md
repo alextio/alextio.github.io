@@ -6,10 +6,11 @@ description: >-
   accent, light airy body type, and blur-based motion.
 colors:
   # Surfaces
-  background: "#09090b"        # zinc-950: body, footer, keycap face
+  background: "#09090b"        # zinc-950: body, footer
   surface-card: "#0e1218"      # hsl(215 26% 7.5%): bento card fill
   surface-nav: "#000000"       # bottom dock
   surface-chip: "#18181b"      # zinc-900: tags, tooltip fill
+  surface-thumb: "#111114"     # empty post-row thumbnail, behind images
   # Text
   on-background: "#ffffff"     # headings, hero
   text-strong: "#e4e4e7"       # zinc-200: labels, footer titles, active TOC item
@@ -26,27 +27,13 @@ colors:
   border-card-glow: "#475569"  # slate-600: bento spotlight border
   border-card-mobile: "#1f2b3a"
   # Accent
-  primary: "#38bdf8"           # sky-400: "Read more", icon hover
-  primary-soft: "#7dd3fc"      # sky-300: pill text, focus ring, active dot
-  primary-container: "#082f49" # sky-950: pill fill (55%), "Current" chip (75%)
+  primary: "#38bdf8"           # sky-400: "See all" arrow and line, icon hover
+  primary-soft: "#7dd3fc"      # sky-300: section index, post title hover, focus ring, active dot
+  primary-container: "#082f49" # sky-950: translucent fills only
   accent-1: "#0ea5e9"          # gradient start
   accent-2: "#67e8f9"          # gradient end
   article-link: "#7dd3fc"      # sky-300
-  fancy-link: "#f8f8ff"        # ghostwhite
-  on-fancy-link: "#212121"
-  # Custom blue-grey scale ("shark")
-  shark:
-    "50": "#f6f8f9"
-    "100": "#ebeff3"
-    "200": "#d3dce4"
-    "300": "#adbecc"
-    "400": "#819baf"
-    "500": "#617f96"
-    "600": "#4d667c"
-    "700": "#3f5365"
-    "800": "#374755"
-    "900": "#313d49"
-    "950": "#232b34"
+  border-dock: "#232b34"       # blue-grey: nav dock border, tooltip track
   # Scrollbar
   scrollbar-thumb: "#3f3f46"       # zinc-700
   scrollbar-thumb-hover: "#52525b" # zinc-600
@@ -84,18 +71,12 @@ typography:
     fontWeight: 400
     lineHeight: 1.625
     letterSpacing: 0.025em
-  display-lg:                  # section title on its own page
-    fontFamily: Fustat
-    fontSize: 52px             # clamp(2rem, 7vw, 3.25rem)
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: -0.025em
-  display-md:                  # section title on the home page
-    fontFamily: Fustat
-    fontSize: 48px             # clamp(2rem, 7vw, 3rem)
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: -0.025em
+  section-label:               # numbered eyebrow: "01  WRITING ———"
+    fontFamily: DM Mono
+    fontSize: 11px
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: 0.14em      # uppercase
   article-title:
     fontFamily: Fustat
     fontSize: 32px             # clamp(1.8rem, 5vw, 2rem)
@@ -107,11 +88,23 @@ typography:
     fontSize: 20px             # 18px below sm
     fontWeight: 600
     lineHeight: 1.25
-  card-title-sm:               # blog row
+  post-title:                  # post row
     fontFamily: Fustat
-    fontSize: 18px
+    fontSize: 19px
     fontWeight: 600
-    lineHeight: 1.4
+    lineHeight: 1.3
+    letterSpacing: -0.01em
+  post-meta:                   # post row date and reading time
+    fontFamily: DM Mono
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 1.33
+    letterSpacing: -0.01em
+  post-description:            # post row
+    fontFamily: Switzer
+    fontSize: 14px
+    fontWeight: 300
+    lineHeight: 1.6
   body:
     fontFamily: Switzer
     fontSize: 16px
@@ -158,20 +151,12 @@ typography:
     fontWeight: 400
     lineHeight: 1.7
     letterSpacing: 0px
-  keycap-cta:
-    fontFamily: ui-monospace
-    fontSize: 14px
-    fontWeight: 500
-    lineHeight: 1
-    letterSpacing: 0.05rem
 rounded:
   sm: 4px        # tag chips
   lg: 8px        # images, thumbnails, tooltips
-  xl: 12px       # fancy link while hovered
   3xl: 24px      # bento cards
   dock: 32px     # bottom nav container
-  keycap: 1rem   # 20% of a 5rem key
-  full: 9999px   # pills, badges, dock items
+  full: 9999px   # badges, chips, dock items
 spacing:
   xs: 4px
   sm: 8px
@@ -183,9 +168,13 @@ spacing:
   content-max: 1200px
   article-max: 840px
   section-gap: 160px         # mt-40 between home sections
-  header-to-content: 48px    # mt-12
-  header-stack: 24px         # space-y-6 (32px from sm)
-  list-row: 40px             # py-10 per blog row
+  header-to-content: 20px    # mt-5, section label row to list
+  hero-to-writing: 48px      # pt-12 on #blog (32px, pt-8, below sm); no rule between
+  section-label-gap: 10px    # index, label and rule
+  list-row: 22px             # py-[22px] per post row
+  post-row-gap: 24px         # thumbnail to text
+  post-thumb: 132px          # thumbnail width, 3:2
+  post-thumb-mobile: 92px    # below xs (480px)
   card-grid-gap: 48px        # project grid
   bento-gap: 16px
   footer-top: 80px
@@ -215,10 +204,6 @@ motion:
     duration: 800ms
     delay: 0ms
     timingFunction: ease
-  link-underline:
-    duration: 300ms
-    delay: 0ms
-    timingFunction: ease-in-out
   article-link:
     duration: 150ms
     delay: 0ms
@@ -247,6 +232,10 @@ motion:
     duration: 900ms
     delay: 0ms
     timingFunction: cubic-bezier(0.65, 0, 0.35, 1)
+  scroll-reveal:              # home writing rows; fade-in-bottom, 80ms stagger
+    duration: 600ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.39, 0.575, 0.565, 1)
   level-enter:
     duration: 700ms
     delay: 0ms
@@ -258,25 +247,37 @@ components:
     typography: "{typography.body}"
     width: "{spacing.content-max}"
     padding: "{spacing.page-gutter}"
-  section-pill:
-    backgroundColor: "rgba(8, 47, 73, 0.55)"
+  section-label:
+    textColor: "{colors.text-subtle}"
+    typography: "{typography.section-label}"
+  section-label-index:
     textColor: "{colors.primary-soft}"
-    typography: "{typography.label}"
-    rounded: "{rounded.full}"
-    padding: 8px 16px
-  fancy-link:
-    backgroundColor: transparent
-    textColor: "{colors.fancy-link}"
-    typography: "{typography.label}"
-    rounded: "{rounded.full}"
-    padding: 12px 32px
-  fancy-link-hover:
-    backgroundColor: "{colors.fancy-link}"
-    textColor: "{colors.on-fancy-link}"
-    rounded: "{rounded.xl}"
-  read-more-link:
-    textColor: "{colors.primary}"
+    typography: "{typography.section-label}"
+  see-all-link:
+    textColor: "{colors.text-muted}"
     typography: "{typography.meta}"
+  see-all-link-hover:
+    textColor: "{colors.on-background}"
+  social-link:
+    textColor: "{colors.on-background}"
+    typography: "{typography.meta}"
+  post-row:
+    padding: 22px 0
+  post-thumb:
+    backgroundColor: "{colors.surface-thumb}"
+    rounded: "{rounded.lg}"
+    width: "{spacing.post-thumb}"
+  post-meta:
+    textColor: "{colors.text-subtle}"
+    typography: "{typography.post-meta}"
+  post-title:
+    textColor: "{colors.on-background}"
+    typography: "{typography.post-title}"
+  post-title-hover:
+    textColor: "{colors.primary-soft}"
+  post-description:
+    textColor: "{colors.text-muted}"
+    typography: "{typography.post-description}"
   tag-chip:
     backgroundColor: "{colors.surface-chip}"
     textColor: "{colors.text-muted}"  # not text-subtle: 3.67:1 fails AA
@@ -317,16 +318,6 @@ components:
     textColor: "{colors.primary}"
     rounded: "{rounded.full}"
     padding: 4px 10px 4px 8px
-  keycap:
-    backgroundColor: "{colors.background}"
-    textColor: "{colors.on-background}"
-    rounded: "{rounded.keycap}"
-    size: 5rem
-  keycap-cta:
-    backgroundColor: "{colors.background}"
-    textColor: "{colors.on-background}"
-    typography: "{typography.keycap-cta}"
-    width: 160px
   iso-face-top:
     backgroundColor: "{colors.iso.top}"
     textColor: "{colors.iso.detail}"
@@ -372,9 +363,9 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
    tall line height. Headings use a separate display face, set tight.
 4. **Motion with blur.** Elements fade up from below going from blurred to
    sharp, and leave by blurring out. Hovers are slow and springy.
-5. **Ambient light, not decoration.** Depth comes from blurred gradient
-   "ray lights", spotlight hovers and blurred image placeholders, never from
-   drop shadows on surfaces.
+5. **Ambient light, not decoration.** Depth comes from spotlight hovers,
+   blurred overlays and blurred image placeholders, never from drop shadows
+   on surfaces. The hero has no background effect.
 
 ## Colors
 
@@ -386,12 +377,12 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
 - Lines are 1px and low contrast. Section rules are a horizontal gradient,
   `zinc-900 → zinc-800 → zinc-900`.
 - **Accent:** `primary` (sky-400) is for text links and icon hover.
-  `primary-soft` (sky-300) is for small marks: pill text, the focus
-  ring, the active nav dot. `primary-container` is only ever translucent.
+  `primary-soft` (sky-300) is for small marks: the section-label index,
+  a hovered post title, the focus ring, the active nav dot. `primary-container` is only ever translucent.
 - `accent-1` → `accent-2` is a gradient, never a flat fill:
   `@docs/design/effects.md#accent-gradient`.
-- `shark` is a blue-grey scale for the dock border, keycap edges and the
-  tooltip track. Scrollbars are thin: `scrollbar-thumb` on
+- `border-dock` is the one blue-grey line: the dock border and the
+  tooltip track. `surface-thumb` fills post-row thumbnails. Scrollbars are thin: `scrollbar-thumb` on
   `scrollbar-track`.
 
 ## Typography
@@ -407,7 +398,10 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
 - `main` sets `tracking-wide`. Fustat headings tighten it
   (`.font-heading`); card titles reset it (`.font-display`). The hero `h1`
   is Switzer at 500.
-- Meta lines read `MMMM D, YYYY • N min read`.
+- Meta lines read `MMMM D, YYYY · N min read` (`post-meta`, DM Mono).
+  Reading time is `src/lib/readingTime.ts`: words / 200, rounded up, at
+  least 1.
+- Section labels are the only uppercase text (`section-label`).
 - **Prose** uses the `prose` token in `prose prose-invert` (`prose-sm`
   below `sm`). Emphasis comes from weight (400), not color. Headings use
   Fustat with a 4rem scroll margin (6rem from `sm`). Code uses the Shiki
@@ -417,43 +411,57 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
 
 - **Page shell:** `main` is `content-max` wide with `page-gutter` padding
   (`page-gutter-mobile` below `sm`). Articles narrow to `article-max`.
-- **Section rhythm:** home sections are `section-gap` apart. Content starts
-  `header-to-content` below the header. A section header is pill → title →
-  description, `header-stack` apart, with a "View all" fancy link beside it
-  on `lg+`.
+- **Section rhythm:** home sections are `section-gap` apart. The writing
+  section sits `hero-to-writing` below the hero, with no rule between them
+  (the gradient `section-rule` is only used on post pages). Content starts
+  `header-to-content` below the header. A section header is one row: a
+  numbered `section-label` that stretches to fill it, then a "See all" link
+  on the right when the section shows only part of its list.
 - **Hero:** full viewport, centered vertically from `sm` up.
 - **Grids:** projects go 1 → 2 (`sm`) → 3 (`lg`) columns,
   `card-grid-gap` apart. Bento is 36 columns, 6 below `lg`, stacked below
-  `md`, `bento-gap` apart. Blog rows are full width with a `divider` rule.
+  `md`, `bento-gap` apart. Post rows are one column, with a `divider`
+  rule between rows only.
 - **Breakpoints:** Tailwind's, plus `xs` at 480px.
 
 ## Elevation & Depth
 
-There are no surface shadows. Depth comes from light and blur: ray lights
-behind the hero, a dotted blur overlay at the top of the viewport, blurred
-image placeholders and glows, and the bento spotlight. Keycaps are the one
-exception, with stacked offset shadows, and so are isometric diagrams,
-whose boxes are shaded face by face.
+There are no surface shadows. Depth comes from light and blur: a dotted blur overlay at the top of the viewport, blurred
+image placeholders and glows, and the bento spotlight. Isometric diagrams
+are the one exception: their boxes are shaded face by face. Post-row
+thumbnails get a 1px inset white ring at 6%, not a shadow.
 
 Details: `@docs/design/effects.md`.
 
 ## Shapes
 
-- Pills everywhere small: section pills, badges, dock items
-  and the "Current" chip are `full`.
+- Pills everywhere small: badges, dock items and the "Current" chip are
+  `full`.
 - Containers are soft: bento cards are `3xl`, the dock is `dock`, and
-  images and tooltips are `lg`. Images get `overflow-clip`.
+  images, post-row thumbnails and tooltips are `lg`. Images get
+  `overflow-clip`.
 - Tag chips are the only near-square element (`sm`).
-- The fancy link morphs its radius from `full` to `xl` on hover.
 - Borders are always 1px and translucent or low contrast.
 
 ## Motion & Micro-interaction
 
 - Things enter by fading up from blurred to sharp (`motion.enter`) and
-  leave by blurring out (`motion.exit`). Header elements stagger 0.05s
-  apart.
-- Hovers are slow and springy (`motion.springy`); popovers are quick
-  (`motion.popover`).
+  leave by blurring out (`motion.exit`). On `/blog` the label enters on
+  page load and the list 0.15s later.
+- **Hero entrance:** phrase by phrase, each an `inline-block` span with
+  its own delay: "Hi," → "I'm Alex." → each subtitle sentence → the
+  "Say hi" line → GitHub → LinkedIn, finishing by about 1s
+  (`@docs/design/motion.md#stagger`).
+- **Scroll reveal (home writing):** the header row and then each row
+  (80ms apart) fade up (`motion.scroll-reveal`) the first time the section
+  scrolls into view, once per page load; if it's already in view on load,
+  it reveals at once. Items are hidden only after the script marks them
+  pending, so without JS, or under `reduce`, everything is simply visible.
+- Hovers are slow and springy (`motion.springy`, 500–800ms); popovers are
+  quick (`motion.popover`).
+- **Post-row hover:** text never moves. The title turns `primary-soft` and
+  a 1px underline draws in left to right (600ms springy); the thumbnail
+  zooms to 1.08 (700ms springy) and saturates.
 - Respect `prefers-reduced-motion`: no transforms or blurs under `reduce`.
 
 Keyframes, page transitions and the dock spring:
@@ -463,32 +471,35 @@ Keyframes, page transitions and the dock spring:
 ## Voice & Content Strategy
 
 - Short, friendly, first person: "Hi, I'm …".
-- Sentence case for headings and labels. The hero CTA keycap is the only
-  uppercase text.
-- Fixed link labels: "Read more" on cards, "View all articles" and "View
-  all projects" for section links, "Explore more articles" at the end of a
-  post.
-- External links get a 12px ↗ icon. Internal links don't.
+- Sentence case for headings and labels. Section labels are the only
+  uppercase text, set by CSS (write "Writing", not "WRITING").
+- Fixed link labels: "See all" for section links (shown only when a
+  section lists part of a collection; on home, more than 3 posts),
+  "Explore more articles" at the end of a post. Post rows have no
+  "Read more": the whole row is the link.
+- External links get a 12px ↗ icon. Internal links don't. The exception is
+  the hero social links, which lead with a brand icon instead.
 
 ## Components
 
 Static values are in the component tokens. Behavior and composition are in
 `@docs/design/components.md`, one heading per component:
 
-- **Section header:** sky pill, title, description →
-  `@docs/design/components.md#section-pill`
-- **Fancy link:** outlined pill that fills on hover →
-  `@docs/design/components.md#fancy-link`
-- **Read-more link:** dotted underline that draws in →
-  `@docs/design/components.md#read-more-link`
-- **Cards:** the whole card is one link; no border or shadow →
+- **Section label:** numbered mono eyebrow with a fading rule →
+  `@docs/design/components.md#section-label`
+- **See-all link:** label, a line that stretches on hover, an arrow →
+  `@docs/design/components.md#see-all-link`
+- **Social links:** inline hero links, white until hovered, then the
+  accent gradient → `@docs/design/components.md#social-link`
+- **Post row:** thumbnail on the left, meta, title, description; the whole
+  row is one link → `@docs/design/components.md#post-row`
+- **Cards:** project cards; the whole card is one link, no border or
+  shadow →
   `@docs/design/components.md#cards`
 - **Bento card:** pointer spotlight on a 1px frame →
   `@docs/design/components.md#bento-card`
 - **Nav dock:** floating, magnifying, persists across pages →
   `@docs/design/components.md#nav-dock`
-- **Keycaps:** 3D social-link keys in the hero →
-  `@docs/design/components.md#keycap`
 - Also: bento badge, tooltip, table of contents, article
   links and footer, in the same file.
 - **Isometric diagrams:** SVG boxes drawn as three shaded faces, with
@@ -508,8 +519,8 @@ Static values are in the component tokens. Behavior and composition are in
 - **Do** keep the global focus ring:
   `outline 2px solid primary-soft; outline-offset: 2px` on
   `:focus-visible`.
-- **Do** keep the accent rare: one pill per section header and one link
-  style per card.
+- **Do** keep the accent rare: one sky index per section label, and one
+  accent mark per link (the "See all" arrow, a hovered title).
 - **Do** keep tag-chip text at `text-muted`. `text-subtle` on
   `surface-chip` is 3.67:1, below WCAG AA (4.5:1).
 - **Don't** add a light theme or drop shadows on cards; depth comes from
@@ -525,9 +536,13 @@ Static values are in the component tokens. Behavior and composition are in
 Sources of patterns and values, not sites to clone: keep this site's own
 content, copy and identity.
 
-- **v1.jestsee.com**: the base of this design system. Local copy at
-  `inspiration-board/jestsee.com`, commit `0617a28` (Tailwind v3, converted
-  to v4 here).
+- **v1.jestsee.com**: an early influence. This site started as a port of
+  it, and its signature pieces (ray lights, keycap social links, the pill
+  section header, the fill-on-hover link, thumbnail-left rows with "Read
+  more" and tags) have since been replaced. What remains is the general
+  feel: blur-to-sharp entrances, slow springy easing and dark zinc
+  surfaces. Local copy at `inspiration-board/jestsee.com`, commit
+  `0617a28`.
 - **kubelearn.joesabbagh.com**: isometric SVG diagrams and packet animation,
   redrawn in zinc and sky. Local copy at `inspiration-board/kubelearn`,
   commit `5f03ee9` (MIT; see `src/iso/iso.ts`).

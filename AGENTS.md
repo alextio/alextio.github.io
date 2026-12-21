@@ -4,7 +4,7 @@ This is an Astro personal portfolio site deployed to GitHub Pages.
 
 ## Design system
 
-Before changing styles, components, or layout, read `DESIGN.md` and follow its tokens: YAML frontmatter values are normative, and the prose explains how to apply them. Its sections stay short and link to details in `docs/design/` (e.g. `@docs/design/components.md#fancy-link`); open those only for the part you're changing. All tokens stay in `DESIGN.md`. Run `pnpm lint:design` after editing either; broken links show up as warnings.
+Before changing styles, components, or layout, read `DESIGN.md` and follow its tokens: YAML frontmatter values are normative, and the prose explains how to apply them. Its sections stay short and link to details in `docs/design/` (e.g. `@docs/design/components.md#post-row`); open those only for the part you're changing. All tokens stay in `DESIGN.md`. Run `pnpm lint:design` after editing either; broken links show up as warnings.
 
 ## Dev server
 
@@ -47,14 +47,17 @@ Posts are Markdown files in `src/content/blog/` (collection defined in `src/cont
 
 The blog index (`src/pages/blog/index.astro`) renders each post with `src/components/BlogCard.astro`; the post page is `src/pages/blog/[slug].astro`.
 
-The home page (`src/pages/index.astro`) also has a `<section id="blog">` that lists every post, newest first, using the same `BlogCard`. It has a `SectionHeader` and a "View all articles" `FancyLink` to `/blog`. On `lg`+ screens the link sits beside the header; below `lg` it moves under the list. This section is always rendered: there is no feature flag. It's covered by `e2e/home-blog.spec.ts`.
+The home page (`src/pages/index.astro`) also has a `<section id="blog">`, rendered by `src/components/WritingSection.astro` from `getCollection('blog')`, that lists the newest 3 posts using the same `BlogCard` (with `headingAs="h3"`). Its header row is a `SectionLabel` (`01` / "Writing", the `h2`) and, only when there are more than 3 posts, a "See all" link to `/blog`. `recentPosts()` in `src/lib/recentPosts.ts` picks the posts and sets `hasMore`; `/blog` lists every post with `newestFirst()` from the same file. Each row shows a reading time from `src/lib/readingTime.ts`. This section is always rendered: there is no feature flag. It's covered by `e2e/home-blog.spec.ts`; `/blog` by `e2e/blog-list.spec.ts`. The site has too few real posts to show "See all", so `src/components/WritingSection.test.ts` covers it (and the 3-row limit) by rendering the component with fake posts; don't add fake posts to `src/content/blog/`.
 
 ### Reusable components
 
 | Component | Props / slots | Notes |
 | --------- | ------------- | ----- |
-| `src/components/SectionHeader.astro` | Props: `label` (string, required; text of the `h2` pill), `title` (string, required; rendered as an `h3`), `description` (string, optional; muted paragraph, omitted if empty), `class` (optional, merged onto the wrapper). Slot: `icon` (e.g. `<svg slot="icon" class="size-4" aria-hidden="true">`) shown before the label. | Sky pill (icon + `h2`), large `h3` title, then the description. Use it for future home page sections so the heading hierarchy stays consistent. |
-| `src/components/FancyLink.astro` | Takes any `<a>` attribute (`HTMLAttributes<'a'>`, e.g. `href`); `class` is merged onto the anchor. Default slot: the link label. | Outlined pill. On hover or `:focus-visible`, a circle fills it, the colors invert, and the arrows swap sides. It presses down on `:active`. Colors come from `--foreground`/`--background`. Under `prefers-reduced-motion: reduce`, transitions are effectively instant. It sets no `display` itself, so it's `block w-fit` by default and callers can hide it per breakpoint (e.g. `max-lg:hidden`). |
+| `src/components/SectionLabel.astro` | Props: `index` (string, required; e.g. `"01"`, `aria-hidden`), `label` (string, required; the heading text), `as` (`h1`–`h6`, default `h2`), `class` (optional, merged onto the wrapper). | Numbered section eyebrow: DM Mono, uppercase, the index in `primary-soft`, then a 1px rule that fills the row. Only the label is the heading. Use `h2` for home sections and `h1` on a section's own page. Details: `docs/design/components.md#section-label`. |
+| `src/components/BlogCard.astro` | Props: `post` (`CollectionEntry<'blog'>`, required), `headingAs` (`'h2' \| 'h3'`, default `h2`; use `h3` under an `h2` section label). | One post row: the whole row is a single link. Thumbnail on the left (empty box if no `heroImage`), then date · reading time, title and description. No tags or "Read more". Put rows in a `<ul class="divide-y divide-divider">`. Details: `docs/design/components.md#post-row`. |
+| `src/components/WritingSection.astro` | Props: `posts` (`CollectionEntry<'blog'>[]`, required, any order), `limit` (number, default 3), `class` (optional, merged onto the `<section>`). | Home "Writing" section (`<section id="blog">`): `SectionLabel` `01` / "Writing" plus a "See all" link to `/blog` when `recentPosts(posts, limit).hasMore`, then the newest `limit` posts as `BlogCard` rows (`h3`). Takes data only from props (never calls `getCollection`), so tests can pass fake posts. An inline script reveals the header and rows on first scroll into view (no page-load `.enter`); without JS or under reduced motion they're just visible. Details: `docs/design/components.md#see-all-link`, `docs/design/motion.md#scroll-reveal`. |
+| `src/lib/recentPosts.ts` | `newestFirst(posts)`, `recentPosts(posts, limit = 3)` → `{ posts, hasMore }`. | Sorts by `pubDate`, newest first, without mutating the input. `hasMore` is `posts.length > limit`; use it to decide whether to show "See all". |
+| `src/lib/readingTime.ts` | `readingTime(text)` → minutes. | Words (whitespace-separated) / 200, rounded up, at least 1; `undefined` or empty gives 1. |
 
 ### Markdown typography and heading anchors
 
