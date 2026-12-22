@@ -44,6 +44,7 @@ Posts are Markdown files in `src/content/blog/` (collection defined in `src/cont
 | `description` | string     | no       | Shown on the blog card and post header                                   |
 | `heroImage`   | string     | no       | Public path to a wide banner, e.g. `/blog/my-post.jpg` (file in `public/blog/`) |
 | `tags`        | string[]   | no       | Defaults to `[]`; rendered by `src/components/TagList.astro`             |
+| `socialLinks` | boolean    | no       | Defaults to `false`; `true` shows `src/components/SocialLinks.astro` under the body |
 
 The blog index (`src/pages/blog/index.astro`) renders each post with `src/components/BlogCard.astro`; the post page is `src/pages/blog/[slug].astro`.
 
@@ -56,6 +57,9 @@ The home page (`src/pages/index.astro`) also has a `<section id="blog">`, render
 | `src/components/SectionLabel.astro` | Props: `index` (string, required; e.g. `"01"`, `aria-hidden`), `label` (string, required; the heading text), `as` (`h1`–`h6`, default `h2`), `class` (optional, merged onto the wrapper). | Numbered section eyebrow: DM Mono, uppercase, the index in `primary-soft`, then a 1px rule that fills the row. Only the label is the heading. Use `h2` for home sections and `h1` on a section's own page. Details: `docs/design/components.md#section-label`. |
 | `src/components/BlogCard.astro` | Props: `post` (`CollectionEntry<'blog'>`, required), `headingAs` (`'h2' \| 'h3'`, default `h2`; use `h3` under an `h2` section label). | One post row: the whole row is a single link. Thumbnail on the left (empty box if no `heroImage`), then date · reading time, title and description. No tags or "Read more". Put rows in a `<ul class="divide-y divide-divider">`. Details: `docs/design/components.md#post-row`. |
 | `src/components/WritingSection.astro` | Props: `posts` (`CollectionEntry<'blog'>[]`, required, any order), `limit` (number, default 3), `class` (optional, merged onto the `<section>`). | Home "Writing" section (`<section id="blog">`): `SectionLabel` `01` / "Writing" plus a "See all" link to `/blog` when `recentPosts(posts, limit).hasMore`, then the newest `limit` posts as `BlogCard` rows (`h3`). Takes data only from props (never calls `getCollection`), so tests can pass fake posts. An inline script reveals the header and rows on first scroll into view (no page-load `.enter`); without JS or under reduced motion they're just visible. Details: `docs/design/components.md#see-all-link`, `docs/design/motion.md#scroll-reveal`. |
+| `src/components/SocialIcon.astro` | Props: `id` (`SocialId`, required), plus any `<svg>` attribute (e.g. `class`). | Decorative brand icon (`aria-hidden`), so the link around it needs a label. Used by the home hero and `SocialLinks`. |
+| `src/components/SocialLinks.astro` | Props: `class` (optional, merged onto the wrapper). | Row of icon-only links to every profile. Shown on posts with `socialLinks: true`. Details: `docs/design/components.md#social-links-row`. |
+| `src/lib/socials.ts` | `socials` (`name`, `href`, `path` by id), type `SocialId`. | The one place to add or change a social profile or its icon. |
 | `src/lib/recentPosts.ts` | `newestFirst(posts)`, `recentPosts(posts, limit = 3)` → `{ posts, hasMore }`. | Sorts by `pubDate`, newest first, without mutating the input. `hasMore` is `posts.length > limit`; use it to decide whether to show "See all". |
 | `src/lib/readingTime.ts` | `readingTime(text)` → minutes. | Words (whitespace-separated) / 200, rounded up, at least 1; `undefined` or empty gives 1. |
 

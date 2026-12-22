@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
+import SocialLinks from '../../components/SocialLinks.astro';
 import TagList from '../../components/TagList.astro';
 import Layout from '../../layouts/Layout.astro';
 import { formatDate } from '../../lib/formatDate';
@@ -13,7 +14,7 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const { title, description, pubDate, heroImage, tags } = post.data;
+const { title, description, pubDate, heroImage, tags, socialLinks } = post.data;
 const { Content } = await render(post);
 ---
 
@@ -45,10 +46,11 @@ const { Content } = await render(post);
         <TagList tags={tags} class="enter mt-6" />
       </header>
 
-      <div class="section-rule my-10" aria-hidden="true"></div>
+      <div class="section-rule my-6" aria-hidden="true"></div>
 
       <div class="enter prose prose-sm prose-invert max-w-none sm:prose-base" style="--enter-delay:.2s">
         <Content />
+        {socialLinks && <SocialLinks />}
       </div>
     </article>
   </main>

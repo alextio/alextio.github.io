@@ -49,7 +49,16 @@ component moves and composes. Token names in backticks refer to
   - the icon turns `accent-1` and rotates −8° (700ms springy).
 - Under `prefers-reduced-motion: reduce` there's no rotation, and the
   transitions are effectively instant.
-- Implemented inline in `src/pages/index.astro` (`.social-link`).
+- Implemented inline in `src/pages/index.astro` (`.social-link`), with the
+  icon from `src/components/SocialIcon.astro`.
+
+## social-links-row
+
+- Icon-only links under a post body: 20px brand icons with 8px padding,
+  4px apart, pulled 8px left so the first icon lines up with the text.
+- At rest, icons are `on-background`. Hover, focus and reduced motion match
+  the icon in `@docs/design/components.md#social-link`.
+- Implemented in `src/components/SocialLinks.astro`.
 
 ## post-row
 
