@@ -403,7 +403,7 @@ The overall mood: a quiet, near-black page lit by soft ambient color.
   least 1.
 - Section labels are the only uppercase text (`section-label`).
 - **Prose** uses the `prose` token in `prose prose-invert` (`prose-sm`
-  below `sm`). Emphasis comes from weight (400), not color. Headings use
+  below `sm`), with 12px between paragraphs. Emphasis comes from weight (400), not color. Headings use
   Fustat with a 4rem scroll margin (6rem from `sm`). Code uses the Shiki
   theme `poimandres`.
 
