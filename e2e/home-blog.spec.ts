@@ -674,7 +674,7 @@ test.describe('home page — writing section', () => {
   test('meta line: DM Mono 12px subtle, "<date> · 1 min read" with an ISO datetime', async ({ page }) => {
     const row = rowLink(blogSection(page));
     const time = row.locator('time');
-    await expect(time).toHaveAttribute('datetime', /^2026-01-15T00:00:00(\.000)?Z$/);
+    await expect(time).toHaveAttribute('datetime', new RegExp(`^${SAMPLE_POST.pubDate}T00:00:00(\\.000)?Z$`));
     await expect(time).toHaveText(SAMPLE_POST.dateRegex);
     const meta = time.locator('xpath=..');
     await expect(meta).toHaveText(

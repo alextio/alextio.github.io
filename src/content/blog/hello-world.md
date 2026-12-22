@@ -1,25 +1,20 @@
 ---
 title: "Hello, World"
-description: "A first placeholder post to try out the new blog card and post layout."
-pubDate: 2026-01-15
+description: "Nice to meet you!"
+pubDate: 2026-12-22
 heroImage: "/blog/sample-hero.jpg"
-tags: ["meta", "astro"]
+tags: ["meta"]
+socialLinks: true
 ---
 
-This is the very first post on this site. It mostly exists so the blog list and the post layout have something real to render while the design settles in.
+This is the very first post on this site. It mostly exists so the blog list and the post layout have something real to render while the design settles in. Expect the occasional rough edge.
 
-Expect the occasional rough edge. The goal for now is a calm, readable page: a banner, a clear title, and body text that gets out of the way.
+## Who Am I
 
-## Why this blog
+Hi, I'm Alex. Nice to meet you! I am a former English teacher who taught in South Korea from 2018 to 2021 as part of the Fulbright program. Afterwards, I got a Global Korea Scholarship and did my master's at the Korea Advanced Institute of Science and Technology where I studied human-AI interaction and did research under [Dr. Juho Kim](https://juhokim.com/). 
 
-I spend a lot of time moving between AI, biomedical research, and software engineering, and writing things down is the best way I know to make sense of it all. A public notebook keeps me honest and, with luck, is useful to someone on a similar path.
+After graduating, I moved to Houston and worked at UT Health's Bioinformatics & High Performance Computing Service Center as an AI software engineer. Throughout the latter half of this year, I've been learning more about AI, Kubernetes, and all things open-source. 
 
-Posts will lean practical: what I tried, what broke, and what I would do differently next time.
+## What's Next
 
-### What to expect
-
-- Short notes on tools and techniques I am learning
-- Longer write-ups when a project is worth unpacking
-- The odd reflection on switching careers into engineering
-
-Thanks for reading. More soon.
+I've been building and learning a lot with Claude, and I'm hoping to share much of that with you on this website. I'm still a newbie when it comes to many things, but every day brings an opportunity to grow a little bit more. Stay tuned and feel free to say hi :)

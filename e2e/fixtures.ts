@@ -7,16 +7,16 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export const SAMPLE_POST = {
   id: 'hello-world',
   title: 'Hello, World',
-  description: 'A first placeholder post to try out the new blog card and post layout.',
-  // pubDate: 2026-01-15 (rendered date may shift by a day depending on TZ)
-  dateRegex: /Jan(uary)?\.? 1[45],? 2026/,
+  description: 'Nice to meet you!',
+  pubDate: '2026-12-22',
+  // the rendered date may shift by a day depending on TZ
+  dateRegex: /Dec(ember)?\.? 2[12],? 2026/,
   heroImage: '/blog/sample-hero.jpg',
-  tags: ['meta', 'astro'],
-  // The body is well under 200 words, so the row shows "1 min read".
+  tags: ['meta'],
+  // The body is under 200 words, so the row shows "1 min read".
   readingMinutes: 1,
-  // body must contain `## Why this blog` and `### What to expect`
-  h2: { text: 'Why this blog', id: 'why-this-blog' },
-  h3: { text: 'What to expect', id: 'what-to-expect' },
+  // body must contain `## Who Am I`; it has no h3
+  h2: { text: 'Who Am I', id: 'who-am-i' },
 } as const;
 
 /** Computed-color values from DESIGN.md tokens, as Chromium reports them. */
