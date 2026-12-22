@@ -1,0 +1,28 @@
+#!/bin/sh
+# Lint DESIGN.md when it or docs/design/ is part of the commit. Lints the *staged*
+# version, so unstaged edits can't make a bad commit pass (or a good one fail).
+# Warnings show only as a count here; run `pnpm lint:design` to list them.
+# Bypass in an emergency with: git commit --no-verify
+set -e
+
+staged=$(git diff --cached --name-only --diff-filter=ACMRD)
+files=$(printf '%s\n' "$staged" | grep -E '(^|/)DESIGN\.md$' || true)
+# DESIGN.md links into docs/design/; re-check it when only those files change
+# (including deletes), so a renamed heading or file shows up as a broken link.
+if [ -z "$files" ] && printf '%s\n' "$staged" | grep -q '^docs/design/' && git cat-file -e :DESIGN.md 2>/dev/null; then
+  files=DESIGN.md
+fi
+[ -z "$files" ] && exit 0
+
+# design.md's "-" (stdin) argument is broken in v0.5.0, so write the staged
+# copy to a temp file beside the original (keeps @path references resolving).
+tmp=""
+trap 'rm -f "$tmp"' EXIT INT TERM
+
+for f in $files; do
+  git cat-file -e ":$f" 2>/dev/null || continue  # deleted in this commit
+  tmp=$(mktemp "$(dirname "$f")/.DESIGN.staged.XXXXXX.md")
+  git show ":$f" > "$tmp"
+  node scripts/lint-design-md.mjs --quiet-warnings "$tmp" "$f (staged)"
+  rm -f "$tmp"
+done

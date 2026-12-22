@@ -11,6 +11,8 @@ const blog = defineCollection({
     /** Public path to a wide banner image, e.g. `/blog/my-post.jpg` (served from `public/`). */
     heroImage: z.string().optional(),
     tags: z.array(z.string()).default([]),
+    /** Show the social icon links under the post body. */
+    socialLinks: z.boolean().default(false),
   }),
 });
 

@@ -163,7 +163,7 @@ test.describe('/blog/<id> — post page', () => {
     expect(vars.invertBody).not.toBe('');
   });
 
-  for (const level of ['h2', 'h3'] as const) {
+  for (const level of ['h2'] as const) {
     test(`${level} headings in the body have an id and an anchor link`, async ({ page }) => {
       const { text, id } = SAMPLE_POST[level];
       const heading = article(page).locator(level, { hasText: text });

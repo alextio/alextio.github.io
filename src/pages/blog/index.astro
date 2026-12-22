@@ -2,23 +2,24 @@
 import { getCollection } from 'astro:content';
 import BlogCard from '../../components/BlogCard.astro';
 import Layout from '../../layouts/Layout.astro';
+import SectionLabel from '../../components/SectionLabel.astro';
+import { newestFirst } from '../../lib/recentPosts';
 
-const posts = await getCollection('blog');
-posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const posts = newestFirst(await getCollection('blog'));
 ---
 
 <Layout title="Blog — Alex Tio" description="Writing on AI, biomedical research, and the road from English teaching to engineering.">
-  <main class="max-w-2xl mx-auto px-4 py-20">
-    <a href="/" class="back-link inline-flex items-center gap-2 text-sm mb-12" style="color: var(--muted-foreground)">
+  <main class="mx-auto max-w-[1200px] px-4 pt-28 pb-40 sm:px-12">
+    <a href="/" class="back-link inline-flex items-center gap-2 text-sm mb-12 text-muted-foreground">
       <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
       </svg>
       Back
     </a>
 
-    <h1 class="text-4xl font-bold tracking-tight mb-12">Blog</h1>
+    <SectionLabel as="h1" index="01" label="Writing" class="enter" />
 
-    <ul class="border-b border-zinc-800">
+    <ul class="enter mt-5 divide-y divide-divider" style="--enter-delay:.15s">
       {posts.map((post) => (
         <li>
           <BlogCard post={post} />
@@ -34,6 +35,6 @@ posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
   }
 
   .back-link:hover {
-    color: oklch(0.985 0 0) !important;
+    color: var(--color-text-strong);
   }
 </style>

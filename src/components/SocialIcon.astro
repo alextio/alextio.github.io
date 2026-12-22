@@ -1,0 +1,14 @@
+---
+/** Brand icon for a social profile. Decorative: the link around it needs an accessible name. */
+import type { HTMLAttributes } from 'astro/types';
+import { socials, type SocialId } from '../lib/socials';
+
+interface Props extends HTMLAttributes<'svg'> {
+  id: SocialId;
+}
+
+// `rest` carries `class` and the parent's scoped-style attribute onto the <svg>.
+const { id, ...rest } = Astro.props;
+---
+
+<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...rest}><path d={socials[id].path} /></svg>

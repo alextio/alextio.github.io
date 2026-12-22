@@ -1,0 +1,23 @@
+---
+/** Row of icon-only links to every profile in `src/lib/socials.ts`. */
+import { socials, type SocialId } from '../lib/socials';
+import SocialIcon from './SocialIcon.astro';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+const ids = Object.keys(socials) as SocialId[];
+---
+
+<div class:list={['-ml-2 flex gap-1', className]}>
+  {ids.map((id) => (
+    <a href={socials[id].href} target="_blank" rel="noopener noreferrer" aria-label={socials[id].name} class="group inline-flex p-2">
+      <SocialIcon
+        id={id}
+        class="size-5 text-foreground transition-[color,rotate] duration-700 ease-springy group-hover:text-(--accent-color-1) group-focus-visible:text-(--accent-color-1) motion-safe:group-hover:-rotate-8 motion-safe:group-focus-visible:-rotate-8 motion-reduce:transition-none"
+      />
+    </a>
+  ))}
+</div>
