@@ -29,9 +29,10 @@ PATH=/home/vscode/.nvm/versions/node/v26.14.0/bin:$PATH pnpm build
 | `pnpm build` | Production build into `dist/` (also type-checks content collections)                          |
 | `pnpm test`  | Vitest unit/component tests: `src/**/*.test.ts` (config: `vitest.config.ts`, uses Astro's Vite config) |
 | `pnpm lint:design` | Lint `DESIGN.md` with `@google/design.md`; fails on errors; warnings are printed but don't fail. Also runs as a pre-commit hook (`.githooks/pre-commit`, enabled by `pnpm install` via the `prepare` script) whenever `DESIGN.md` or anything in `docs/design/` is staged; the hook lists errors only and shows warnings as a count |
-| `pnpm e2e`   | Playwright end-to-end tests in `e2e/` (config: `playwright.config.ts`). Runs `pnpm build && pnpm preview` on port 4321 automatically; Chromium only |
+| `pnpm e2e`   | Playwright end-to-end tests in `e2e/` (config: `playwright.config.ts`). Runs `pnpm build && pnpm preview` on port 4321 automatically; desktop Chromium only |
+| `pnpm e2e:mobile` | Mobile smoke tests (`e2e/mobile.spec.ts`) in WebKit (iPhone 14) and Chromium (Pixel 7). On GitHub, `.github/workflows/mobile-e2e.yml` runs them for PRs that change an `.astro`, `.css` or `.ts` file, or manually from the Actions tab. Linux WebKit doesn't reproduce every iOS paint bug, so still check animation and filter changes on a real iPhone |
 
-Component tests live next to the component (e.g. `src/components/BlogCard.test.ts`). Shared Playwright helpers live in `e2e/fixtures.ts`. Run `pnpm exec playwright install chromium` once if the browser is missing.
+Component tests live next to the component (e.g. `src/components/BlogCard.test.ts`). Shared Playwright helpers live in `e2e/fixtures.ts`. Run `pnpm exec playwright install chromium` once if the browser is missing (`pnpm e2e:mobile` also needs `pnpm exec playwright install --with-deps webkit`).
 
 ### Blog posts
 
