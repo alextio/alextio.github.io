@@ -1,7 +1,7 @@
 name: Mobile checks
 
 # Runs the mobile Playwright suite (e2e/mobile.spec.ts) in WebKit and Chromium at phone size.
-# Only for pull requests that change an .astro or .css file, to keep other PRs quick. For
+# Only for pull requests that change an .astro, .css or .ts file, to keep other PRs quick. For
 # anything else that could affect mobile (e.g. a dependency bump), run it from the Actions tab.
 
 on:
@@ -9,6 +9,7 @@ on:
     paths:
       - "**.astro"
       - "**.css"
+      - "**.ts"
   workflow_dispatch:
 
 permissions:
