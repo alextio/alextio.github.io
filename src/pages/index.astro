@@ -83,16 +83,33 @@ const posts = await getCollection('blog');
     transition: transform 600ms var(--ease-springy);
   }
 
-  .social-link:is(:hover, :focus-visible) .social-link__label {
+  /* Hover only where a pointer can hover: iOS keeps :hover stuck after a tap. */
+  @media (hover: hover) {
+    .social-link:hover .social-link__label {
+      color: transparent;
+    }
+
+    .social-link:hover .social-link__label::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+
+    .social-link:hover .social-link__icon {
+      color: var(--accent-color-1);
+      rotate: -8deg;
+    }
+  }
+
+  .social-link:focus-visible .social-link__label {
     color: transparent;
   }
 
-  .social-link:is(:hover, :focus-visible) .social-link__label::after {
+  .social-link:focus-visible .social-link__label::after {
     transform: scaleX(1);
     transform-origin: left;
   }
 
-  .social-link:is(:hover, :focus-visible) .social-link__icon {
+  .social-link:focus-visible .social-link__icon {
     color: var(--accent-color-1);
     rotate: -8deg;
   }

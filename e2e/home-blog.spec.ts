@@ -227,6 +227,38 @@ test.describe('home page — hero', () => {
   });
 });
 
+test.describe('home page — hero on a touch device', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('entrance leaves no filter or transform behind (iOS Safari can freeze text mid-blur)', async ({ page }) => {
+    await page.goto('/');
+    const items = hero(page).locator('.enter');
+    expect(await items.count()).toBeGreaterThan(0);
+    await expect
+      .poll(() =>
+        items.evaluateAll((els) =>
+          els.every((el) => {
+            const cs = getComputedStyle(el);
+            return cs.filter === 'none' && cs.transform === 'none' && cs.opacity === '1';
+          }),
+        ),
+      )
+      .toBe(true);
+  });
+
+  test('social links have no hover treatment, so it cannot stick after a tap', async ({ page }) => {
+    await page.goto('/');
+    expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
+    const link = socialLink(page, 'LinkedIn');
+    await link.hover();
+    expect(await link.evaluate((el) => el.matches(':hover'))).toBe(true);
+    await page.waitForTimeout(800); // longer than the 700ms hover transition
+    expect(await socialLabel(page, 'LinkedIn').evaluate((el) => getComputedStyle(el).color)).toBe(COLORS.white);
+    expect(await underlineScaleX(socialLabel(page, 'LinkedIn'))).toBe(0);
+    expect(Math.round((await effectiveTransform(socialIcon(page, 'LinkedIn'))).rotateDeg)).toBe(0);
+  });
+});
+
 test.describe('home page — between hero and writing', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });

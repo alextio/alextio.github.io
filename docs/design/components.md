@@ -39,7 +39,8 @@ component moves and composes. Token names in backticks refer to
   `text-muted` paragraph at weight 300. No ↗ arrow: the brand icon already
   marks them as external.
 - At rest, icon and label are `on-background`.
-- On hover or `:focus-visible`:
+- On hover (only under `@media (hover: hover)`, so it can't stick after a
+  tap on touch screens) or `:focus-visible`:
   - the label's color fades to transparent over an accent-gradient
     background clipped to the text, so it shows the same gradient as
     "Alex" (500ms springy; see `@docs/design/effects.md#accent-gradient`);

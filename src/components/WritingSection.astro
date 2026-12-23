@@ -79,7 +79,7 @@ const { posts, hasMore } = recentPosts(allPosts, limit);
     }
 
     #blog[data-reveal='run'] :global([data-reveal-item]) {
-      animation: fade-in-bottom 600ms var(--ease-enter) both;
+      animation: fade-in-bottom 600ms var(--ease-enter) backwards;
       animation-delay: var(--reveal-delay, 0ms);
     }
   }

@@ -135,7 +135,9 @@
   transform: translateY(0);
 }
 
-/* Motion: fade up from blurred to sharp. */
+/* Motion: fade up from blurred to sharp. Ends on `none` and is used with a
+   `backwards` fill so no filter or transform outlives the entrance: a retained
+   `blur(0)` keeps text on its own layer, which iOS Safari can leave blurry. */
 @keyframes fade-in-bottom {
   from {
     opacity: 0;
@@ -144,14 +146,14 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
+    transform: none;
+    filter: none;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .enter {
-    animation: fade-in-bottom 450ms var(--ease-enter) both;
+    animation: fade-in-bottom 450ms var(--ease-enter) backwards;
     animation-delay: var(--enter-delay, 0s);
   }
 }

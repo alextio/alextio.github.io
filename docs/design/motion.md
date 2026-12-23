@@ -6,7 +6,7 @@ Choreography behind the `motion` tokens in `DESIGN.md`.
 
 | Name | Definition | Use |
 | ---- | ---------- | --- |
-| `fade-in-bottom` | `translateY(50px)`, opacity 0, `blur(16px)` → `0`, 1, `blur(0)` | Hero entrance; page-transition **enter** (`motion.enter`); home writing scroll reveal (`motion.scroll-reveal`) |
+| `fade-in-bottom` | `translateY(50px)`, opacity 0, `blur(16px)` → `none`, 1, `none`; `backwards` fill, so no filter lingers after it ends (iOS Safari can leave text blurry) | Hero entrance; page-transition **enter** (`motion.enter`); home writing scroll reveal (`motion.scroll-reveal`) |
 | `text-blur-out` | `blur(0)` → `blur(12px) opacity(0)` | Page-transition **exit** (`motion.exit`) |
 
 ## Stagger
